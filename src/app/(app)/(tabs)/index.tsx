@@ -1,53 +1,63 @@
-import { router } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Card, Muted, SectionTitle } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { formatLongDate, formatShortDate, greeting, paymentReminderDates, toISODate } from '@/lib/dates';
+import { fetchActiveTerms, formatTL, nextTermDate, scheduleBursReminders } from '@/lib/burs';
+import { formatLongDate, formatShortDate, greeting, paymentReminderDates } from '@/lib/dates';
 import { MODULES } from '@/lib/modules';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 
-// Burs ödeme ayları (Ekim-Haziran, Şubat hariç) ve günü. Burs modülü gelince
-// dönem kaydından okunacak.
-const BURS_AYLARI = [10, 11, 12, 1, 3, 4, 5, 6];
-const BURS_GUNU = 10;
-
 interface Upcoming {
+  key: string;
   title: string;
+  subtitle: string;
   due: Date;
   reminders: Date[];
-}
-
-function nextBursPayment(today: Date, holidays: Set<string>): Upcoming | null {
-  for (let i = 0; i < 13; i++) {
-    const d = new Date(today.getFullYear(), today.getMonth() + i, BURS_GUNU);
-    if (!BURS_AYLARI.includes(d.getMonth() + 1)) continue;
-    if (toISODate(d) < toISODate(today)) continue;
-    return { title: 'Burs ödemesi', due: d, reminders: paymentReminderDates(d.getFullYear(), d.getMonth() + 1, BURS_GUNU, holidays) };
-  }
-  return null;
+  href: string;
 }
 
 export default function Today() {
   const { profile, can } = useAuth();
   const [now, setNow] = useState(new Date());
-  const [holidays, setHolidays] = useState<Set<string>>(new Set());
   const [refreshing, setRefreshing] = useState(false);
+  const [upcoming, setUpcoming] = useState<Upcoming[]>([]);
+  const canBurs = can('burs');
 
   const load = useCallback(async () => {
     const { data } = await supabase.from('holidays').select('tarih').eq('is_kapali', true);
-    setHolidays(new Set((data ?? []).map((h: { tarih: string }) => h.tarih)));
-    setNow(new Date());
-  }, []);
+    const hs = new Set((data ?? []).map((h: { tarih: string }) => h.tarih));
+    const today = new Date();
+    setNow(today);
+    const list: Upcoming[] = [];
+    if (canBurs) {
+      const terms = await fetchActiveTerms();
+      for (const t of terms) {
+        const n = nextTermDate(t, today);
+        if (!n) continue;
+        list.push({
+          key: t.id,
+          title: `Burs ödemesi · ${formatShortDate(n.planlanan)}`,
+          subtitle: `${t.ad} · kişi başı ${formatTL(t.aylik_tutar)}`,
+          due: n.planlanan,
+          reminders: paymentReminderDates(n.yil, n.ay, t.odeme_gunu, hs),
+          href: `/burs/${t.id}`,
+        });
+      }
+      scheduleBursReminders(terms, hs).catch((e) => console.warn('Hatırlatma kurulamadı', e));
+    }
+    setUpcoming(list.sort((a, b) => a.due.getTime() - b.due.getTime()));
+  }, [canBurs]);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
 
-  const burs = can('burs') ? nextBursPayment(now, holidays) : null;
   const modules = MODULES.filter((m) => can(m.modul));
 
   return (
@@ -67,19 +77,20 @@ export default function Today() {
             <Muted>Servis ve adres işleri, ilgili modüller eklendikçe burada saat sırasıyla görünecek.</Muted>
           </Card>
 
-          {burs ? (
-            <>
-              <SectionTitle>Yaklaşan ödemeler</SectionTitle>
-              <Card warn={burs.reminders.length > 1}>
-                <Text style={s.cardTitle}>{burs.title} · {formatShortDate(burs.due)}</Text>
+          {upcoming.length ? <SectionTitle>Yaklaşan ödemeler</SectionTitle> : null}
+          {upcoming.map((u) => (
+            <Pressable key={u.key} onPress={() => router.push(u.href as never)}>
+              <Card warn={u.reminders.length > 1}>
+                <Text style={s.cardTitle}>{u.title}</Text>
+                <Muted>{u.subtitle}</Muted>
                 <Muted>
-                  {burs.reminders.length > 1
-                    ? `Ödeme günü iş günü değil: ${formatShortDate(burs.reminders[0])} günü de hatırlatılacak.`
-                    : 'Ödeme günü sabahı hatırlatılacak.'}
+                  {u.reminders.length > 1
+                    ? `Ödeme günü iş günü değil: ${formatShortDate(u.reminders[0])} günü de hatırlatılacak.`
+                    : 'Ödeme günü sabah 09:00\'da hatırlatılacak.'}
                 </Muted>
               </Card>
-            </>
-          ) : null}
+            </Pressable>
+          ))}
 
           <SectionTitle>Modüller</SectionTitle>
           <View style={s.grid}>

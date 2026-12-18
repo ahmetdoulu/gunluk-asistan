@@ -21,6 +21,12 @@ export default function AppLayout() {
       <Stack.Screen name="ayarlar/tatiller" options={{ title: 'Tatil günleri' }} />
       <Stack.Screen name="ayarlar/kullanicilar" options={{ title: 'Kullanıcılar ve yetkiler' }} />
       <Stack.Screen name="ayarlar/guvenlik" options={{ title: 'Güvenlik' }} />
+      <Stack.Screen name="burs/index" options={{ title: 'Üniversite bursu' }} />
+      <Stack.Screen name="burs/yeni-donem" options={{ title: 'Yeni dönem' }} />
+      <Stack.Screen name="burs/[termId]/index" options={{ title: 'Dönem' }} />
+      <Stack.Screen name="burs/[termId]/bursiyerler" options={{ title: 'Bursiyerler' }} />
+      <Stack.Screen name="burs/[termId]/toplu" options={{ title: 'Toplu ekle' }} />
+      <Stack.Screen name="burs/odeme/[runId]" options={{ title: 'Ödeme günü' }} />
     </Stack>
   );
 }

@@ -11,4 +11,4 @@ trap '"$PGBIN/pg_ctl" -D "$TMP/data" stop -m immediate >/dev/null 2>&1 || true; 
 PSQL=(psql -h "$TMP" -p 55432 -U postgres -d postgres -v ON_ERROR_STOP=1 -q)
 "${PSQL[@]}" -f "$DIR/tests/_shim.sql"
 for f in "$DIR"/migrations/*.sql; do "${PSQL[@]}" -f "$f"; done
-for f in "$DIR"/tests/*_test.sql; do "${PSQL[@]}" -f "$f"; done
+for f in "$DIR"/tests/altyapi_test.sql $(ls "$DIR"/tests/*_test.sql | grep -v altyapi_test.sql); do "${PSQL[@]}" -f "$f"; done

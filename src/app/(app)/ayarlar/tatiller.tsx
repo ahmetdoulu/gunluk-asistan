@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 
 import { Button, Card, ErrorText, Field, Loading, Muted, Row, Screen, SectionTitle } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
@@ -34,9 +35,11 @@ export default function Tatiller() {
     setItems((data as Holiday[]) ?? []);
   }, []);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
 
   async function add() {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(tarih) || Number.isNaN(fromISODate(tarih).getTime())) return setError('Tarih YYYY-AA-GG biçiminde olmalı (örn. 2027-03-20).');

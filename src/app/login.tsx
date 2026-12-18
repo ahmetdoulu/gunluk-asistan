@@ -31,7 +31,7 @@ export default function Login() {
         <Text style={styles.subtitle}>Devam etmek için giriş yapın</Text>
         <Card style={styles.card}>
           {!supabaseConfigured ? (
-            <ErrorText>Supabase ayarları eksik (.env dosyası). README'deki kurulum adımlarına bakın.</ErrorText>
+            <ErrorText>{"Supabase ayarları eksik (.env dosyası). README'deki kurulum adımlarına bakın."}</ErrorText>
           ) : null}
           <Field
             label="E-posta"

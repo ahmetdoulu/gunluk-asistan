@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { Card, ErrorText, Loading, Muted, Screen, SectionTitle } from '@/components/ui';
@@ -55,9 +56,11 @@ export default function Kullanicilar() {
     setPerms((p.data as ModulePermission[]) ?? []);
   }, []);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
 
   async function setRole(u: Profile, rol: AppRole) {
     const { error: e } = await supabase.from('profiles').update({ rol }).eq('id', u.id);

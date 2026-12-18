@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -7,7 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Loading } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { LockProvider, useLock } from '@/lib/lock';
-import { registerExpoPush } from '@/lib/push';
+import { addNotificationRouting, registerExpoPush } from '@/lib/push';
 import { colors } from '@/lib/theme';
 
 export default function RootLayout() {
@@ -30,6 +30,12 @@ function Root() {
       registerExpoPush().catch((e) => console.warn('Push kaydı başarısız', e));
     }
   }, [signedIn, profile, isPersonel]);
+
+  const ready = signedIn && Boolean(profile) && !isPersonel;
+  useEffect(() => {
+    if (!ready) return;
+    return addNotificationRouting((url) => router.push(url as never));
+  }, [ready]);
 
   if (loading || (signedIn && !profile)) return <Loading />;
 

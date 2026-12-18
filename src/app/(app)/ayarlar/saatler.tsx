@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 
 import { Button, Card, ErrorText, Field, Loading, Muted, Screen } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
@@ -33,9 +34,11 @@ export default function Saatler() {
     setValues(v);
   }, []);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
 
   async function save() {
     if (!values) return;

@@ -40,3 +40,47 @@ export interface AppSetting {
   aciklama: string | null;
   personel_gorebilir: boolean;
 }
+
+export type BursTermStatus = 'aktif' | 'kapali';
+export type BursRunStatus = 'baslamadi' | 'devam' | 'tamam';
+export type BursPaymentStatus = 'bekliyor' | 'odendi' | 'atlandi';
+
+export interface BursTerm {
+  id: string;
+  ad: string;
+  baslangic_yili: number;
+  aylik_tutar: number;
+  karar_no: string;
+  karar_tarihi: string;
+  odeme_aylari: number[];
+  odeme_gunu: number;
+  durum: BursTermStatus;
+}
+
+export interface Scholar {
+  id: string;
+  term_id: string;
+  ad_soyad: string;
+  iban: string;
+  sira_no: number;
+  aktif: boolean;
+}
+
+export interface BursRun {
+  id: string;
+  term_id: string;
+  donem: string;
+  planlanan_tarih: string;
+  durum: BursRunStatus;
+  tamamlandi_at: string | null;
+}
+
+export interface BursPayment {
+  id: string;
+  run_id: string;
+  scholar_id: string;
+  tutar: number;
+  durum: BursPaymentStatus;
+  odendi_at: string | null;
+  not_metni: string | null;
+}

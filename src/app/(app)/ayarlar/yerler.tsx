@@ -1,5 +1,6 @@
+import { useFocusEffect } from 'expo-router';
 import * as Location from 'expo-location';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { Button, Card, ErrorText, Field, Loading, Muted, Row, Screen, SectionTitle } from '@/components/ui';
@@ -31,9 +32,11 @@ export default function Yerler() {
     setItems((data as Place[]) ?? []);
   }, []);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
 
   async function useMyLocation() {
     const perm = await Location.requestForegroundPermissionsAsync();

@@ -16,6 +16,7 @@ export async function registerExpoPush(): Promise<string | null> {
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {
       name: 'Genel',
+      // eslint-disable-next-line import/namespace -- enum yeniden dışa aktarılıyor; tsc doğruluyor
       importance: Notifications.AndroidImportance.HIGH,
     });
   }
@@ -57,3 +58,15 @@ Notifications.setNotificationHandler({
     shouldSetBadge: false,
   }),
 });
+
+/** Bildirime dokununca ilgili ekranı açar (data.url). */
+export function addNotificationRouting(open: (url: string) => void): () => void {
+  if (Platform.OS === 'web') return () => {};
+  const handle = (r: Notifications.NotificationResponse | null) => {
+    const url = (r?.notification.request.content.data as { url?: string } | undefined)?.url;
+    if (url) open(url);
+  };
+  handle(Notifications.getLastNotificationResponse());
+  const sub = Notifications.addNotificationResponseReceivedListener(handle);
+  return () => sub.remove();
+}

@@ -23,7 +23,7 @@ export const MODULES: ModuleEntry[] = [
   { key: 'personel-servisi', modul: 'servis', tab: 'servis', title: 'Personel Servisi', subtitle: 'Rota, duraklar, canlı takip', color: colors.servis, icon: 'P' },
   { key: 'ogrenci-servisi', modul: 'ogrenci', tab: 'servis', title: 'Öğrenci Servisi', subtitle: 'Okul, ben / başkası takvimi', color: colors.ogrenci, icon: 'Ö' },
   { key: 'aileler', modul: 'aile', tab: 'dernek', title: 'Aile Yardımları', subtitle: 'Aile kartı, ziyaret, nakdi ve ayni yardım', color: colors.aile, icon: 'A' },
-  { key: 'burs', modul: 'burs', tab: 'dernek', title: 'Üniversite Bursu', subtitle: 'Dönemler, bursiyerler, ödeme günü', color: colors.burs, icon: 'B' },
+  { key: 'burs', modul: 'burs', tab: 'dernek', title: 'Üniversite Bursu', subtitle: 'Dönemler, bursiyerler, ödeme günü', color: colors.burs, icon: 'B', href: '/burs' },
   { key: 'haftalik-rapor', modul: 'rapor', tab: 'rapor', title: 'Haftalık Rapor', subtitle: 'PDF ve WhatsApp ile gönderim', color: colors.rapor, icon: 'R' },
   { key: 'ayarlar', modul: 'ayarlar', tab: 'diger', title: 'Ayarlar', subtitle: 'Yerler, saatler, tatiller, kullanıcılar', color: colors.ayarlar, icon: 'S', href: '/ayarlar' },
 ];
