@@ -23,7 +23,7 @@ export interface ModuleEntry {
 }
 
 export const MODULES: ModuleEntry[] = [
-  { key: 'personel-servisi', modul: 'servis', tab: 'servis', title: 'Personel Servisi', subtitle: 'Rota, duraklar, canlı takip', color: colors.servis, gradient: gradients.servis, icon: Bus },
+  { key: 'personel-servisi', modul: 'servis', tab: 'servis', title: 'Personel Servisi', subtitle: 'Rota, personel noktaları, canlı takip', color: colors.servis, gradient: gradients.servis, icon: Bus, href: '/personel' },
   { key: 'ogrenci-servisi', modul: 'ogrenci', tab: 'servis', title: 'Öğrenci Servisi', subtitle: 'Okul, ben / başkası takvimi', color: colors.ogrenci, gradient: gradients.ogrenci, icon: School, href: '/ogrenci' },
   { key: 'aileler', modul: 'aile', tab: 'dernek', title: 'Aile Yardımları', subtitle: 'Aile kartı, ziyaret, nakdi ve ayni yardım', color: colors.aile, gradient: gradients.aile, icon: HandHeart },
   { key: 'burs', modul: 'burs', tab: 'dernek', title: 'Üniversite Bursu', subtitle: 'Dönemler, bursiyerler, ödeme günü', color: colors.burs, gradient: gradients.burs, icon: GraduationCap, href: '/burs' },

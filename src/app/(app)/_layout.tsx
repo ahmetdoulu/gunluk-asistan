@@ -30,6 +30,9 @@ export default function AppLayout() {
       <Stack.Screen name="burs/[termId]/bursiyerler" options={{ title: 'Bursiyerler' }} />
       <Stack.Screen name="burs/[termId]/toplu" options={{ title: 'Toplu ekle' }} />
       <Stack.Screen name="burs/odeme/[runId]" options={{ title: 'Ödeme günü' }} />
+      <Stack.Screen name="personel/index" options={{ title: 'Personel servisi' }} />
+      <Stack.Screen name="personel/ekle" options={{ title: 'Personel ekle' }} />
+      <Stack.Screen name="personel/[id]" options={{ title: 'Personel' }} />
     </Stack>
   );
 }

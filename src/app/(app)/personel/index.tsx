@@ -1,0 +1,234 @@
+import { router, useFocusEffect } from 'expo-router';
+import { CalendarX, Car, Clock, MapPin, Plus, RefreshCw, Square, UserRound } from 'lucide-react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { Text, View } from 'react-native';
+
+import { RouteMap } from '@/components/RouteMap';
+import { Button, Card, Chip, Columns, ErrorText, Loading, Muted, Row, Screen, SectionTitle, Segmented } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
+import {
+  callRota,
+  decodePolyline,
+  fetchLastPoint,
+  fetchPlans,
+  fetchRoutes,
+  fetchTodayTrips,
+  formatPhone,
+  KISIM_AD,
+  timeOf,
+  todayTR,
+  tripYon,
+  type Absence,
+  type DeparturePlan,
+  type LivePoint,
+  type LiveTrip,
+  type Pickup,
+  type Route,
+  type Staff,
+  type Yon,
+} from '@/lib/personel';
+import { aktifYolculuk, surucuDestekleniyor, yolculuguBaslat, yolculuguBitir } from '@/lib/surucu';
+import { supabase } from '@/lib/supabase';
+import { colors } from '@/lib/theme';
+
+const STAFF_COLORS = ['#F472B6', '#38BDF8', '#FBBF24', '#34D399', '#A78BFA', '#FB923C'];
+
+export default function PersonelServisi() {
+  const { can } = useAuth();
+  const canWrite = can('servis', true);
+  const [staff, setStaff] = useState<Staff[] | null>(null);
+  const [routes, setRoutes] = useState<Route[]>([]);
+  const [pickups, setPickups] = useState<Pickup[]>([]);
+  const [absences, setAbsences] = useState<Absence[]>([]);
+  const [plans, setPlans] = useState<DeparturePlan[]>([]);
+  const [trips, setTrips] = useState<LiveTrip[]>([]);
+  const [last, setLast] = useState<LivePoint | null>(null);
+  const [yon, setYon] = useState<Yon>(new Date().getHours() < 13 ? 'sabah' : 'aksam');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const [aktif, setAktif] = useState(aktifYolculuk());
+
+  const load = useCallback(async () => {
+    const [s, r, p, a, pl, t] = await Promise.all([
+      supabase.from('staff').select('id, user_id, ad_soyad, telefon, aktif').order('ad_soyad'),
+      fetchRoutes(),
+      supabase.from('staff_pickups').select('id, staff_id, yon, lat, lng, rota_mesafe_m, not_metni'),
+      supabase.from('staff_absences').select('id, staff_id, tarih, kisim, aciklama').gte('tarih', todayTR()).lte('tarih', todayTR(7)).order('tarih'),
+      fetchPlans(),
+      fetchTodayTrips(),
+    ]);
+    if (s.error) setError(s.error.message);
+    setStaff((s.data as Staff[]) ?? []);
+    setRoutes(r);
+    setPickups((p.data as Pickup[]) ?? []);
+    setAbsences((a.data as Absence[]) ?? []);
+    setPlans(pl);
+    setTrips(t);
+    const live = t.find((x) => x.durum === 'suruyor');
+    setLast(live ? await fetchLastPoint(live.id) : null);
+    setAktif(aktifYolculuk());
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
+
+  const route = routes.find((r) => r.yon === yon) ?? null;
+  const pts = useMemo(() => (route ? decodePolyline(route.polyline) : []), [route]);
+  const colorOf = (id: string) => STAFF_COLORS[Math.max(0, (staff ?? []).findIndex((s) => s.id === id)) % STAFF_COLORS.length];
+  const nameOf = (id: string) => staff?.find((s) => s.id === id)?.ad_soyad ?? '';
+  const plan = plans.find((p) => p.yon === yon);
+  const trip = trips.find((t) => tripYon(t) === yon);
+  const bugunGelmeyen = absences.filter((a) => a.tarih === todayTR() && (a.kisim === 'tum_gun' || a.kisim === yon));
+  const markers = pickups
+    .filter((p) => p.yon === yon)
+    .map((p) => ({ id: p.id, coord: { latitude: p.lat, longitude: p.lng }, color: bugunGelmeyen.some((a) => a.staff_id === p.staff_id) ? colors.faint : colorOf(p.staff_id), label: nameOf(p.staff_id) }));
+
+  async function run(key: string, fn: () => Promise<string | null>) {
+    setBusy(key);
+    setError(null);
+    setInfo(null);
+    const e = await fn();
+    setBusy(null);
+    if (e) setError(e);
+    load();
+  }
+
+  const rotaHesapla = () =>
+    run('rota', async () => {
+      const { data, error: e } = await callRota({ islem: 'rota' });
+      if (!e) setInfo('Rota güncellendi. Personel noktaları yeni rotaya göre ayarlandı.');
+      return e ?? (data ? null : 'Yanıt yok');
+    });
+  const planHesapla = () =>
+    run('plan', async () => {
+      const { error: e } = await callRota({ islem: 'plan', yon });
+      return e;
+    });
+
+  if (!staff) return <Loading />;
+
+  const sol = (
+    <>
+      <Segmented
+        value={yon}
+        onChange={setYon}
+        options={[
+          { value: 'sabah', label: 'Sabah · ev → iş' },
+          { value: 'aksam', label: 'Akşam · iş → ev' },
+        ]}
+      />
+      <View style={{ height: 12 }} />
+      <RouteMap route={pts} markers={markers} car={trip?.durum === 'suruyor' && last ? { latitude: last.lat, longitude: last.lng } : null} height={360} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+        {route ? <Chip icon={MapPin} label={`${(route.mesafe_m / 1000).toFixed(1)} km`} /> : null}
+        {route ? <Chip icon={Clock} label={`${Math.round((route.trafikli_sure_sn ?? route.sure_sn) / 60)} dk`} /> : null}
+        {route ? <Chip label={`Hesaplandı ${new Date(route.hesaplandi_at).toLocaleDateString('tr-TR')}`} /> : null}
+      </View>
+      {canWrite ? (
+        <View style={{ marginTop: 10 }}>
+          <Button title={route ? 'Rotayı yeniden hesapla' : 'Rotayı hesapla'} icon={RefreshCw} variant="secondary" onPress={rotaHesapla} loading={busy === 'rota'} />
+        </View>
+      ) : null}
+      <Muted>Evin ilk 300 metresi rotadan çıkarılır; personel evin yerini görmez.</Muted>
+    </>
+  );
+
+  const sag = (
+    <>
+      <SectionTitle>Bugün · {yon === 'sabah' ? 'sabah' : 'akşam'}</SectionTitle>
+      <Card>
+        {plan ? (
+          <>
+            <Text style={{ color: colors.muted, fontSize: 13 }}>{yon === 'sabah' ? 'Önerilen çıkış (evden)' : 'Çıkış (iş yerinden)'}</Text>
+            <Text style={{ color: colors.text, fontSize: 40, fontWeight: '800' }}>{timeOf(plan.onerilen_cikis)}</Text>
+            <Muted>{`Trafikle ${Math.round(plan.trafikli_sure_sn / 60)} dk · ${timeOf(plan.hesaplandi_at)} itibarıyla`}</Muted>
+          </>
+        ) : (
+          <Muted>Çıkış saati, saatinden önce canlı trafikle otomatik hesaplanır ve bildirim gelir.</Muted>
+        )}
+        {canWrite && route ? (
+          <View style={{ marginTop: 10 }}>
+            <Button title="Şimdi hesapla" icon={RefreshCw} variant="secondary" onPress={planHesapla} loading={busy === 'plan'} />
+          </View>
+        ) : null}
+      </Card>
+
+      {canWrite ? (
+        <Card>
+          <Text style={{ color: colors.text, fontWeight: '700', fontSize: 16, marginBottom: 6 }}>Yolculuk</Text>
+          {aktif ? (
+            <>
+              <Muted>{`${aktif.yon === 'sabah' ? 'Sabah' : 'Akşam'} yolculuğu sürüyor. Konum yaklaşık 2 dakikada bir gönderiliyor.`}</Muted>
+              <View style={{ marginTop: 10 }}>
+                <Button title="Yolculuğu bitir" icon={Square} variant="danger" large onPress={() => run('bitir', yolculuguBitir)} loading={busy === 'bitir'} />
+              </View>
+            </>
+          ) : trip?.durum === 'suruyor' ? (
+            <>
+              <Muted>Yolculuk başka bir cihazda sürüyor.</Muted>
+              <View style={{ marginTop: 10 }}>
+                <Button
+                  title="Yolculuğu bitir"
+                  variant="danger"
+                  onPress={() =>
+                    run('bitir', async () => {
+                      const { error: e } = await supabase.rpc('personel_trip_end', { p_trip: trip.id });
+                      return e?.message ?? null;
+                    })
+                  }
+                />
+              </View>
+            </>
+          ) : surucuDestekleniyor ? (
+            <>
+              <Muted>Başlatınca personel aracın yerini ve tahmini varışı görür; noktasına ~2 dk kala bildirim alır.</Muted>
+              <View style={{ marginTop: 10 }}>
+                <Button title={`${yon === 'sabah' ? 'Sabah' : 'Akşam'} yolculuğunu başlat`} icon={Car} variant="success" large onPress={() => run('basla', () => yolculuguBaslat(yon))} loading={busy === 'basla'} disabled={!route} />
+              </View>
+            </>
+          ) : (
+            <Muted>Yolculuk sadece tabletteki uygulamadan başlatılır.</Muted>
+          )}
+          {trip?.durum === 'bitti' ? <Muted>{`Bugünkü yolculuk bitti${trip.baslangic ? ` (başlangıç ${timeOf(trip.baslangic)})` : ''}.`}</Muted> : null}
+        </Card>
+      ) : null}
+
+      <SectionTitle>Gelmeyenler (7 gün)</SectionTitle>
+      {absences.length ? (
+        absences.map((a) => <Row key={a.id} icon={CalendarX} badgeColor={colors.warn} title={nameOf(a.staff_id)} subtitle={`${new Date(`${a.tarih}T12:00:00`).toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' })} · ${KISIM_AD[a.kisim]}${a.aciklama ? ` · ${a.aciklama}` : ''}`} />)
+      ) : (
+        <Muted>Bildirilen yok.</Muted>
+      )}
+
+      <SectionTitle>Personel</SectionTitle>
+      {staff.map((s) => {
+        const sb = pickups.some((p) => p.staff_id === s.id && p.yon === 'sabah');
+        const ak = pickups.some((p) => p.staff_id === s.id && p.yon === 'aksam');
+        return (
+          <Row
+            key={s.id}
+            icon={UserRound}
+            badgeColor={s.aktif ? colorOf(s.id) : colors.faint}
+            title={`${s.ad_soyad}${s.aktif ? '' : ' (pasif)'}`}
+            subtitle={`${formatPhone(s.telefon)} · nokta: sabah ${sb ? '✓' : '—'}, akşam ${ak ? '✓' : '—'}`}
+            onPress={() => router.push({ pathname: '/personel/[id]', params: { id: s.id } })}
+          />
+        );
+      })}
+      {!staff.length ? <Muted>Henüz personel eklenmedi.</Muted> : null}
+      {canWrite ? <Button title="Personel ekle" icon={Plus} onPress={() => router.push('/personel/ekle')} /> : null}
+    </>
+  );
+
+  return (
+    <Screen wide>
+      <ErrorText>{error}</ErrorText>
+      {info ? <Text style={{ color: colors.success, marginBottom: 8 }}>{info}</Text> : null}
+      <Columns left={sol} right={sag} ratio={1.3} />
+    </Screen>
+  );
+}

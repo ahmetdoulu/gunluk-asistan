@@ -8,6 +8,7 @@ import { Loading } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { LockProvider, useLock } from '@/lib/lock';
 import { addNotificationRouting, registerExpoPush } from '@/lib/push';
+import '@/lib/surucu'; // arka plan konum görevi uygulama açılışında tanımlanmalı
 import { colors } from '@/lib/theme';
 
 export default function RootLayout() {
@@ -26,12 +27,13 @@ function Root() {
   const isPersonel = profile?.rol === 'personel';
 
   useEffect(() => {
-    if (signedIn && profile && !isPersonel) {
+    // Personel de aynı Android uygulamasını kullanır: çıkış saati ve "servis yaklaşıyor" bildirimleri için.
+    if (signedIn && profile) {
       registerExpoPush().catch((e) => console.warn('Push kaydı başarısız', e));
     }
-  }, [signedIn, profile, isPersonel]);
+  }, [signedIn, profile]);
 
-  const ready = signedIn && Boolean(profile) && !isPersonel;
+  const ready = signedIn && Boolean(profile);
   useEffect(() => {
     if (!ready) return;
     return addNotificationRouting((url) => router.push(url as never));

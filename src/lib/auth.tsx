@@ -66,7 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async signIn(email, password) {
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (!error) return null;
-      if (error.message.toLowerCase().includes('invalid')) return 'E-posta veya şifre hatalı.';
+      if (error.message.toLowerCase().includes('invalid')) return 'Giriş bilgileri veya şifre hatalı.';
       return error.message;
     },
     async signOut() {

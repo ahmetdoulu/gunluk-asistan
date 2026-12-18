@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Card, ErrorText, Field, Muted } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { loginIdentifier } from '@/lib/personel';
 import { supabaseConfigured } from '@/lib/supabase';
 import { colors, gradients } from '@/lib/theme';
 
@@ -18,11 +19,11 @@ export default function Login() {
 
   async function submit() {
     if (!email || !password) {
-      setError('E-posta ve şifre girin.');
+      setError('E-posta / telefon ve şifre girin.');
       return;
     }
     setBusy(true);
-    setError(await signIn(email, password));
+    setError(await signIn(loginIdentifier(email), password));
     setBusy(false);
   }
 
@@ -39,12 +40,13 @@ export default function Login() {
             <ErrorText>{"Supabase ayarları eksik (.env dosyası). README'deki kurulum adımlarına bakın."}</ErrorText>
           ) : null}
           <Field
-            label="E-posta"
+            label="E-posta veya telefon"
             value={email}
             onChangeText={setEmail}
             autoCapitalize="none"
-            autoComplete="email"
+            autoComplete="username"
             keyboardType="email-address"
+            placeholder="ornek@mail.com ya da 05xx xxx xx xx"
             textContentType="username"
           />
           <Field
