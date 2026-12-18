@@ -1,0 +1,138 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<script src="icons.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;width:390px;min-height:844px;position:relative}
+.row{display:flex;align-items:center}
+.sb{display:flex;justify-content:space-between;align-items:center;padding:14px 26px 0;font-size:15px;font-weight:600}
+/* ---------- A: Ferah ---------- */
+.A{background:#F4F3EF;color:#1B1F24}
+.A .hero{margin:10px 16px 0;border-radius:28px;padding:22px 22px 20px;color:#fff;background:radial-gradient(120% 140% at 100% 0%,#1FA57F 0%,#0E6E5C 45%,#0A4744 100%);position:relative;overflow:hidden}
+.A .hero:after{content:"";position:absolute;right:-40px;top:-40px;width:170px;height:170px;border-radius:50%;background:rgba(255,255,255,.08)}
+.A .hero .d{font-size:14px;opacity:.85;font-weight:500}
+.A .hero h1{font-size:30px;font-weight:800;letter-spacing:-.6px;margin-top:4px}
+.A .hero .stats{display:flex;gap:8px;margin-top:16px}
+.A .hero .st{flex:1;background:rgba(255,255,255,.14);border-radius:16px;padding:10px 12px;backdrop-filter:blur(6px)}
+.A .hero .st b{display:block;font-size:18px;font-weight:700}.A .hero .st span{font-size:12px;opacity:.85}
+.A .avatar{position:absolute;right:20px;top:20px;width:42px;height:42px;border-radius:14px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;z-index:1}
+.A h2{font-size:17px;font-weight:700;margin:24px 20px 12px;letter-spacing:-.2px;display:flex;justify-content:space-between;align-items:baseline}
+.A h2 small{font-size:13px;color:#0E6E5C;font-weight:600}
+.A .card{background:#fff;border-radius:22px;margin:0 16px 10px;padding:16px;box-shadow:0 1px 2px rgba(20,30,40,.04),0 6px 20px rgba(20,30,40,.05)}
+.A .ti{display:flex;gap:12px;align-items:flex-start}
+.A .ib{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.A .tt{font-size:16px;font-weight:700}.A .ts{font-size:13.5px;color:#6B7280;margin-top:2px}
+.A .chip{display:inline-flex;gap:4px;align-items:center;font-size:12px;font-weight:600;padding:4px 9px;border-radius:99px}
+.A .btns{display:flex;gap:8px;margin-top:14px}
+.A .btn{flex:1;height:48px;border-radius:15px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px}
+.A .pay{background:linear-gradient(135deg,#F3EEFF,#FFF);border:1px solid #E6DDFE}
+.A .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 16px}
+.A .tile{background:#fff;border-radius:22px;padding:16px;min-height:118px;box-shadow:0 1px 2px rgba(20,30,40,.04),0 6px 20px rgba(20,30,40,.05);position:relative}
+.A .tile .tt{font-size:15px;margin-top:14px}.A .tile .ts{font-size:12.5px}
+.A .soon{position:absolute;right:12px;top:14px;font-size:11px;font-weight:600;color:#9CA3AF;background:#F3F4F6;padding:3px 8px;border-radius:99px}
+.A .tab{position:absolute;left:16px;right:16px;bottom:18px;height:68px;background:#14181D;border-radius:24px;display:flex;justify-content:space-around;align-items:center;color:#8A93A0;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.A .tab div{display:flex;flex-direction:column;align-items:center;font-size:11px;font-weight:600;gap:4px}
+.A .tab .on{color:#fff}.A .tab .on svg{color:#3DDBA8}
+/* ---------- B: Gece ---------- */
+.B{background:#0B0F17;color:#EEF1F6}
+.B .top{padding:18px 20px 0;display:flex;justify-content:space-between;align-items:center}
+.B .top .d{font-size:13px;color:#8A94A6;font-weight:500;text-transform:uppercase;letter-spacing:1px}
+.B .top h1{font-size:30px;font-weight:800;letter-spacing:-.6px;margin-top:4px}
+.B .bell{width:44px;height:44px;border-radius:50%;background:#161C28;display:flex;align-items:center;justify-content:center;position:relative;border:1px solid #232B3A}
+.B .bell i{position:absolute;right:11px;top:10px;width:8px;height:8px;border-radius:50%;background:#FF6B6B}
+.B h2{font-size:13px;font-weight:700;color:#8A94A6;margin:26px 20px 12px;letter-spacing:1.2px;text-transform:uppercase}
+.B .card{background:#141A25;border:1px solid #202838;border-radius:24px;margin:0 16px 10px;padding:16px}
+.B .ti{display:flex;gap:12px;align-items:flex-start}
+.B .ib{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.B .tt{font-size:16px;font-weight:700}.B .ts{font-size:13.5px;color:#8A94A6;margin-top:2px}
+.B .chip{display:inline-flex;gap:4px;align-items:center;font-size:12px;font-weight:600;padding:4px 9px;border-radius:99px}
+.B .btns{display:flex;gap:8px;margin-top:14px}
+.B .btn{flex:1;height:48px;border-radius:15px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px}
+.B .pay{background:linear-gradient(135deg,#6D4AFF 0%,#A64BF4 60%,#E9579B 120%);border:none;color:#fff;position:relative;overflow:hidden}
+.B .pay:after{content:"";position:absolute;right:-30px;bottom:-50px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.12)}
+.B .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:0 16px}
+.B .tile{background:#141A25;border:1px solid #202838;border-radius:22px;padding:14px 10px;text-align:center;display:flex;flex-direction:column;align-items:center}
+.B .tile .ib{width:50px;height:50px;border-radius:17px}
+.B .tile .tt{font-size:13px;margin-top:10px;line-height:1.25}.B .tile .ts{font-size:11px;margin-top:3px}
+.B .tab{position:absolute;left:0;right:0;bottom:0;height:84px;background:rgba(14,19,28,.96);border-top:1px solid #1E2635;display:flex;justify-content:space-around;align-items:flex-start;padding-top:10px;color:#5E6879}
+.B .tab div{display:flex;flex-direction:column;align-items:center;font-size:11px;font-weight:600;gap:4px}
+.B .tab .on{color:#fff}.B .tab .on span.p{background:linear-gradient(135deg,#6D4AFF,#A64BF4);padding:5px 16px;border-radius:99px;color:#fff;display:flex}
+/* payment shared */
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 0}
+.hb{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center}
+.ring{position:relative;width:64px;height:64px}
+.ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800}
+.iban{font-family:"Inter";font-feature-settings:"tnum";font-size:22px;font-weight:700;letter-spacing:.5px;line-height:1.35}
+.big{font-size:44px;font-weight:800;letter-spacing:-1.5px;font-feature-settings:"tnum"}
+</style></head><body><div id="r"></div>
+<script>
+const q=new URLSearchParams(location.search),v=q.get('v'),s=q.get('s');
+const A=v==='a';
+const M=A?[
+ ['bus','Personel Servisi','Rota ve canlı takip','#E6EEFF','#2F5BEA',1],
+ ['school','Öğrenci Servisi','Ben / başkası takvimi','#FFE8F1','#D6336C',0],
+ ['heart','Aile Yardımları','Aile kartı, ziyaret','#FFEEDF','#E8590C',1],
+ ['cap','Üniversite Bursu','Dönem ve ödeme günü','#EFE8FF','#7048E8',0],
+ ['chart','Haftalık Rapor','PDF ve WhatsApp','#E0F6F8','#0C8599',1],
+ ['gear','Ayarlar','Yerler, saatler','#EEF0F3','#495057',0]]
+:[
+ ['bus','Personel Servisi','Yakında','linear-gradient(135deg,#3B82F6,#2563EB)','#fff',1],
+ ['school','Öğrenci Servisi','Aktif','linear-gradient(135deg,#F472B6,#DB2777)','#fff',0],
+ ['heart','Aile Yardımları','Yakında','linear-gradient(135deg,#FB923C,#EA580C)','#fff',1],
+ ['cap','Üniversite Bursu','Aktif','linear-gradient(135deg,#A78BFA,#7C3AED)','#fff',0],
+ ['chart','Haftalık Rapor','Yakında','linear-gradient(135deg,#22D3EE,#0891B2)','#fff',1],
+ ['gear','Ayarlar','','linear-gradient(135deg,#64748B,#334155)','#fff',0]];
+const sb=c=>`<div class="sb" style="color:${c}"><span>09:41</span><span>●●● ▮</span></div>`;
+function homeA(){return `${sb('#1B1F24')}
+<div class="hero"><div class="avatar">${ic('bell',20,2,'#fff')}</div><div class="d">Cuma, 18 Aralık · Gaziantep</div><h1>Günaydın, Ahmet</h1>
+<div class="stats"><div class="st"><b>2</b><span>servis bugün</span></div><div class="st"><b>23 gün</b><span>burs ödemesine</span></div><div class="st"><b>16:15</b><span>okul çıkışı</span></div></div></div>
+<h2>Bugünün planı <small>Takvim</small></h2>
+<div class="card"><div class="ti"><div class="ib" style="background:#FFE8F1">${ic('sun',22,2,'#D6336C')}</div><div style="flex:1"><div class="row" style="justify-content:space-between"><div class="tt">Elif · Sabah</div><span class="chip" style="background:#E3F8EE;color:#0E8A5F">${ic('check',13,3)} Tamamlandı</span></div><div class="ts">Evden alındı 08:34 · Okula bırakıldı 08:52</div></div></div></div>
+<div class="card"><div class="ti"><div class="ib" style="background:#FFE8F1">${ic('moon',22,2,'#D6336C')}</div><div style="flex:1"><div class="row" style="justify-content:space-between"><div class="tt">Elif · Akşam</div><span class="chip" style="background:#FFF4E0;color:#B5650B">${ic('clock',13,2.5)} 16:15</span></div><div class="ts">Okul çıkışı, eve bırak</div></div></div>
+<div class="btns"><div class="btn" style="background:#0E6E5C;color:#fff">${ic('check',18,3)} Aldım</div><div class="btn" style="background:#F1F3F2;color:#9AA3A0">${ic('home',18,2.2)} Bıraktım</div></div>
+<div class="ts" style="margin-top:10px;font-size:12.5px;display:flex;gap:6px;align-items:center">${ic('msg',14,2,'#25B864')} Dokununca aileye WhatsApp mesajı hazırlanır</div></div>
+<h2>Yaklaşan ödeme</h2>
+<div class="card pay"><div class="ti"><div class="ib" style="background:#7048E8">${ic('wallet',22,2,'#fff')}</div><div style="flex:1"><div class="tt">Burs ödemesi · 10 Ocak</div><div class="ts">14 bursiyer · kişi başı 2.500 TL</div>
+<div class="row" style="gap:6px;margin-top:10px"><span class="chip" style="background:#7048E8;color:#fff">35.000 TL</span><span class="chip" style="background:#fff;color:#7048E8;border:1px solid #E6DDFE">${ic('bell',12,2.5)} 8 Ocak'ta hatırlatılır</span></div></div></div></div>
+<h2>Modüller</h2>
+<div class="grid">${M.map(m=>`<div class="tile">${m[5]?'<span class="soon">Yakında</span>':''}<div class="ib" style="background:${m[3]}">${ic(m[0],23,2,m[4])}</div><div class="tt">${m[1]}</div><div class="ts">${m[2]}</div></div>`).join('')}</div>
+<div style="height:110px"></div>
+<div class="tab"><div class="on">${ic('home',22)}Bugün</div><div>${ic('bus',22)}Servis</div><div>${ic('users',22)}Dernek</div><div>${ic('chart',22)}Rapor</div><div>${ic('grid',22)}Diğer</div></div>`}
+function homeB(){return `${sb('#EEF1F6')}
+<div class="top"><div><div class="d">Cuma · 18 Aralık</div><h1>Günaydın, Ahmet</h1></div><div class="bell">${ic('bell',20,2,'#C9D1DE')}<i></i></div></div>
+<h2>Bugün</h2>
+<div class="card"><div class="ti"><div class="ib" style="background:rgba(244,114,182,.15)">${ic('sun',22,2,'#F472B6')}</div><div style="flex:1"><div class="row" style="justify-content:space-between"><div class="tt">Elif · Sabah</div><span class="chip" style="background:rgba(52,211,153,.15);color:#34D399">${ic('check',13,3)} Bitti</span></div><div class="ts">Alındı 08:34 · Bırakıldı 08:52</div></div></div></div>
+<div class="card"><div class="ti"><div class="ib" style="background:rgba(244,114,182,.15)">${ic('moon',22,2,'#F472B6')}</div><div style="flex:1"><div class="row" style="justify-content:space-between"><div class="tt">Elif · Akşam</div><span class="chip" style="background:rgba(251,191,36,.15);color:#FBBF24">${ic('clock',13,2.5)} 16:15</span></div><div class="ts">Okul çıkışı, eve bırak</div></div></div>
+<div class="btns"><div class="btn" style="background:#34D399;color:#062B1E">${ic('check',18,3)} Aldım</div><div class="btn" style="background:#1C2432;color:#5E6879">${ic('home',18,2.2)} Bıraktım</div></div></div>
+<div class="card pay" style="margin-top:14px"><div style="position:relative;z-index:1"><div class="row" style="justify-content:space-between"><span style="font-size:13px;font-weight:600;opacity:.85">BURS ÖDEMESİ</span><span class="chip" style="background:rgba(255,255,255,.2);color:#fff">23 gün kaldı</span></div>
+<div style="font-size:34px;font-weight:800;letter-spacing:-1px;margin-top:8px">35.000 TL</div><div style="font-size:14px;opacity:.9;margin-top:2px">10 Ocak Pazar · 14 bursiyer × 2.500 TL</div>
+<div style="margin-top:12px;font-size:12.5px;opacity:.85;display:flex;gap:6px;align-items:center">${ic('bell',13,2.5,'#fff')} 8 Ocak Cuma günü de hatırlatılacak</div></div></div>
+<h2>Modüller</h2>
+<div class="grid">${M.map(m=>`<div class="tile" style="${m[5]?'opacity:.55':''}"><div class="ib" style="background:${m[3]};box-shadow:0 8px 20px -8px rgba(0,0,0,.6)">${ic(m[0],24,2,'#fff')}</div><div class="tt">${m[1]}</div>${m[2]?`<div class="ts">${m[2]}</div>`:''}</div>`).join('')}</div>
+<div style="height:110px"></div>
+<div class="tab"><div class="on"><span class="p">${ic('home',20)}</span>Bugün</div><div>${ic('bus',22)}Servis</div><div>${ic('users',22)}Dernek</div><div>${ic('chart',22)}Rapor</div><div>${ic('grid',22)}Diğer</div></div>`}
+function ring(p,c,bg,t){const r=27,C=2*Math.PI*r;return `<div class="ring"><svg width="64" height="64"><circle cx="32" cy="32" r="${r}" fill="none" stroke="${bg}" stroke-width="7"/><circle cx="32" cy="32" r="${r}" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 32 32)"/></svg><b style="color:${t}">3/14</b></div>`}
+function payA(){return `${sb('#1B1F24')}
+<div class="hdr"><div class="hb" style="background:#fff">${ic('back',22,2.2)}</div><div style="text-align:center"><div style="font-size:17px;font-weight:700">Ocak 2027 bursu</div><div style="font-size:12.5px;color:#6B7280">Ödeme günü · 10 Ocak</div></div><div class="hb" style="background:#fff">${ic('list',20,2.2)}</div></div>
+<div class="card" style="margin-top:18px;display:flex;align-items:center;gap:14px">${ring(3/14,'#7048E8','#EFE8FF','#1B1F24')}<div><div class="tt">3 kişi ödendi</div><div class="ts">11 kişi kaldı · 27.500 TL</div></div></div>
+<div class="card" style="padding:20px"><div class="row" style="justify-content:space-between"><span class="chip" style="background:#EFE8FF;color:#7048E8">Sıra 4 / 14</span><span style="color:#9CA3AF;font-size:12.5px">Dokun = kopyala</span></div>
+<div class="row" style="justify-content:space-between;margin-top:14px"><div style="font-size:28px;font-weight:800;letter-spacing:-.6px">Mustafa Şahin</div><div style="color:#9CA3AF">${ic('copy',20)}</div></div>
+<div style="margin-top:16px;background:#F7F5FF;border:1.5px dashed #C9B8FF;border-radius:18px;padding:16px"><div style="font-size:12px;font-weight:600;color:#7048E8;letter-spacing:.5px">IBAN</div><div class="iban" style="margin-top:4px">TR20 0001 2090 9378<br>6579 7543 23</div>
+<div class="row" style="gap:6px;margin-top:10px;color:#0E8A5F;font-weight:700;font-size:13.5px">${ic('check',16,3)} Kopyalandı</div></div>
+<div class="row" style="justify-content:space-between;margin-top:18px"><div><div style="font-size:12px;font-weight:600;color:#6B7280;letter-spacing:.5px">TUTAR</div><div class="big" style="color:#0A4744">2.500 TL</div></div><div class="hb" style="background:#F1F3F2;color:#6B7280">${ic('copy',20)}</div></div></div>
+<div style="margin:6px 16px 0"><div class="btn" style="height:58px;border-radius:18px;background:linear-gradient(135deg,#1FA57F,#0E6E5C);color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:16.5px;box-shadow:0 10px 24px -10px rgba(14,110,92,.8)">${ic('check',20,3)} Ödendi, sıradakine geç</div>
+<div style="display:flex;gap:8px;margin-top:10px">${['‹ Önceki','Bu ay atla','Sonraki ›'].map(t=>`<div style="flex:1;height:48px;border-radius:15px;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14.5px;color:#374151;box-shadow:0 1px 2px rgba(0,0,0,.05)">${t}</div>`).join('')}</div>
+<div style="display:flex;gap:8px;margin-top:16px;font-size:12.5px;color:#6B7280;line-height:1.45">${ic('info',16,2,'#9CA3AF')}<span>Ödemeyi banka uygulamanızdan yapın; bu ekran sadece kayıt tutar. Kaldığınız yerden devam edersiniz.</span></div></div>`}
+function payB(){return `${sb('#EEF1F6')}
+<div class="hdr"><div class="hb" style="background:#161C28;border:1px solid #232B3A">${ic('back',22,2.2,'#C9D1DE')}</div><div style="text-align:center"><div style="font-size:17px;font-weight:700">Ocak 2027 bursu</div><div style="font-size:12.5px;color:#8A94A6">Ödeme günü · 10 Ocak</div></div><div class="hb" style="background:#161C28;border:1px solid #232B3A">${ic('list',20,2.2,'#C9D1DE')}</div></div>
+<div style="margin:20px 20px 0"><div class="row" style="justify-content:space-between;font-size:13px;color:#8A94A6;font-weight:600"><span>3 / 14 ödendi</span><span>27.500 TL kaldı</span></div>
+<div style="display:flex;gap:4px;margin-top:10px">${Array.from({length:14},(_,i)=>`<div style="flex:1;height:8px;border-radius:4px;background:${i<3?'linear-gradient(90deg,#6D4AFF,#A64BF4)':i===3?'#E9579B':'#1E2635'}"></div>`).join('')}</div></div>
+<div class="card" style="margin-top:20px;padding:22px;background:linear-gradient(180deg,#191F2E,#141A25)"><div class="row" style="justify-content:space-between"><span class="chip" style="background:rgba(167,139,250,.15);color:#B9A6FF">Sıra 4</span><span style="color:#5E6879;font-size:12.5px">Dokun = kopyala</span></div>
+<div style="font-size:30px;font-weight:800;letter-spacing:-.6px;margin-top:14px">Mustafa Şahin</div>
+<div style="margin-top:18px;background:#0E131C;border:1px solid #2A3346;border-radius:18px;padding:16px"><div class="row" style="justify-content:space-between"><div style="font-size:12px;font-weight:700;color:#8A94A6;letter-spacing:1px">IBAN</div><span class="chip" style="background:rgba(52,211,153,.15);color:#34D399">${ic('check',13,3)} Kopyalandı</span></div><div class="iban" style="margin-top:6px;color:#fff">TR20 0001 2090 9378<br>6579 7543 23</div></div>
+<div style="margin-top:18px"><div style="font-size:12px;font-weight:700;color:#8A94A6;letter-spacing:1px">TUTAR</div><div class="big" style="background:linear-gradient(90deg,#B9A6FF,#F49AC1);-webkit-background-clip:text;color:transparent">2.500 TL</div></div></div>
+<div style="margin:6px 16px 0"><div style="height:58px;border-radius:18px;background:#34D399;color:#062B1E;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:800;font-size:16.5px;box-shadow:0 10px 30px -10px rgba(52,211,153,.7)">${ic('check',20,3)} Ödendi, sıradakine geç</div>
+<div style="display:flex;gap:8px;margin-top:10px">${['‹ Önceki','Bu ay atla','Sonraki ›'].map(t=>`<div style="flex:1;height:48px;border-radius:15px;background:#141A25;border:1px solid #202838;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14.5px;color:#C9D1DE">${t}</div>`).join('')}</div>
+<div style="display:flex;gap:8px;margin-top:16px;font-size:12.5px;color:#8A94A6;line-height:1.45">${ic('info',16,2,'#5E6879')}<span>Ödemeyi banka uygulamanızdan yapın; bu ekran sadece kayıt tutar. Kaldığınız yerden devam edersiniz.</span></div></div>`}
+document.body.className=A?'A':'B';
+document.getElementById('r').innerHTML=(A?(s==='home'?homeA:payA):(s==='home'?homeB:payB))();
+</script></body></html>
