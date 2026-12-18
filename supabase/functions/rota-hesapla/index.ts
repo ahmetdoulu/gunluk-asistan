@@ -124,6 +124,36 @@ function snap(pts: LatLng[], p: LatLng): { along: number; off: number } {
   return best;
 }
 
+/** Noktanın rotadaki en yakın izdüşümü (nokta + uzaklık). */
+function snapPoint(pts: LatLng[], p: LatLng): { point: LatLng; off: number } {
+  let best = { point: pts[0], off: Infinity };
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    const kx = Math.cos((p.lat * Math.PI) / 180) * 111320, ky = 110540;
+    const dx = (b.lng - a.lng) * kx, dy = (b.lat - a.lat) * ky;
+    const len2 = dx * dx + dy * dy;
+    const t = len2 ? Math.max(0, Math.min(1, ((p.lng - a.lng) * kx * dx + (p.lat - a.lat) * ky * dy) / len2)) : 0;
+    const q = { lat: a.lat + (b.lat - a.lat) * t, lng: a.lng + (b.lng - a.lng) * t };
+    const off = dist(q, p);
+    if (off < best.off) best = { point: q, off };
+  }
+  return best;
+}
+
+/** Rotanın başından `m` metre ilerideki nokta. */
+function pointAt(pts: LatLng[], m: number): LatLng {
+  let acc = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const d = dist(pts[i - 1], pts[i]);
+    if (acc + d >= m) {
+      const t = d ? (m - acc) / d : 0;
+      return { lat: pts[i - 1].lat + (pts[i].lat - pts[i - 1].lat) * t, lng: pts[i - 1].lng + (pts[i].lng - pts[i - 1].lng) * t };
+    }
+    acc += d;
+  }
+  return pts[pts.length - 1];
+}
+
 function length(pts: LatLng[]): number {
   let s = 0;
   for (let i = 1; i < pts.length; i++) s += dist(pts[i - 1], pts[i]);
@@ -176,9 +206,9 @@ async function places(admin: SupabaseClient): Promise<{ ev: LatLng; is: LatLng }
 }
 
 async function settings(admin: SupabaseClient) {
-  const { data } = await admin.from('app_settings').select('anahtar, deger').in('anahtar', ['is_varis_saati', 'is_cikis_saati', 'cikis_tampon_dk']);
+  const { data } = await admin.from('app_settings').select('anahtar, deger').in('anahtar', ['is_varis_saati', 'is_cikis_saati', 'cikis_tampon_dk', 'yurume_m']);
   const m = new Map((data ?? []).map((r) => [r.anahtar, r.deger]));
-  return { varis: String(m.get('is_varis_saati') ?? '08:00'), cikis: String(m.get('is_cikis_saati') ?? '18:00'), tampon: Number(m.get('cikis_tampon_dk') ?? 5) };
+  return { varis: String(m.get('is_varis_saati') ?? '08:00'), cikis: String(m.get('is_cikis_saati') ?? '18:00'), tampon: Number(m.get('cikis_tampon_dk') ?? 5), yurume: Number(m.get('yurume_m') ?? 400) };
 }
 
 const todayTR = () => new Date(Date.now() + TR_OFFSET).toISOString().slice(0, 10);
@@ -201,27 +231,61 @@ function pickupFraction(yon: Yon, trimmed: LatLng[], fullM: number, along: numbe
 // ---------------------------------------------------------------- işlemler
 async function rotaHesapla(admin: SupabaseClient, userId: string | null) {
   const { ev, is } = await places(admin);
-  const { data: evler } = await admin.from('staff').select('id, ev_lat, ev_lng').eq('aktif', true).not('ev_lat', 'is', null).not('ev_lng', 'is', null);
-  const durak = (evler ?? []).slice(0, 25);
-  const noktalar = durak.map((s) => ({ lat: s.ev_lat as number, lng: s.ev_lng as number }));
-  const sonuc: Record<string, unknown> = { personel_evi: durak.length };
   const st = await settings(admin);
+  const { data: evler } = await admin.from('staff').select('id, ev_lat, ev_lng').eq('aktif', true).not('ev_lat', 'is', null).not('ev_lng', 'is', null);
+  const personel = (evler ?? []).slice(0, 25).map((s) => ({ id: s.id as string, ev: { lat: s.ev_lat as number, lng: s.ev_lng as number } }));
+  const sonuc: Record<string, unknown> = { personel_evi: personel.length };
+
   for (const yon of ['sabah', 'aksam'] as Yon[]) {
-    // Ana rota: o saatteki olağan trafiğe göre en hızlı sıra (bir sonraki sabah/akşam saati).
-    const r = yon === 'sabah'
-      ? await computeRoute(ev, is, true, sonrakiSaat(st.varis, -45), noktalar, true)
-      : await computeRoute(is, ev, true, sonrakiSaat(st.cikis, 0), noktalar, true);
+    const bas = yon === 'sabah' ? ev : is;
+    const son = yon === 'sabah' ? is : ev;
+    const an = yon === 'sabah' ? sonrakiSaat(st.varis, -45) : sonrakiSaat(st.cikis, 0);
+    const { data: mevcut } = await admin.from('staff_pickups').select('staff_id, lat, lng, otomatik').eq('yon', yon);
+
+    // 1) Duraksız en hızlı yol: evi bu yola yürüme mesafesinde olan personel buradan alınır.
+    const direkt = decode((await computeRoute(bas, son, true, an)).polyline);
+
+    // 2) Her personel için alış noktası: kendi seçtiği nokta; yoksa ana yol üstünde, evinden ~yürüme mesafesinde bir nokta.
+    const duraklar: { id: string; p: LatLng; otomatik: boolean }[] = [];
+    for (const k of personel) {
+      const elle = mevcut?.find((m) => m.staff_id === k.id && !m.otomatik);
+      if (elle) {
+        duraklar.push({ id: k.id, p: { lat: elle.lat, lng: elle.lng }, otomatik: false });
+        continue;
+      }
+      const yakin = snapPoint(direkt, k.ev);
+      if (yakin.off <= st.yurume * 0.8) {
+        duraklar.push({ id: k.id, p: yakin.point, otomatik: true });
+        continue;
+      }
+      // Evden çıkan araç (sabah) / eve giden araç (akşam) yolunda, evden yürüme mesafesindeki nokta:
+      // genellikle mahalleden çıkılan ilk büyük cadde olur, araç sokaklara girmez.
+      const yol = decode((yon === 'sabah' ? await computeRoute(k.ev, son, false) : await computeRoute(bas, k.ev, false)).polyline);
+      const uz = length(yol);
+      const m = Math.min(st.yurume, uz / 2);
+      duraklar.push({ id: k.id, p: yon === 'sabah' ? pointAt(yol, m) : pointAt(yol, uz - m), otomatik: true });
+    }
+
+    // 3) Alış noktalarından geçen, o saatin trafiğine göre en hızlı sıra.
+    const r = await computeRoute(bas, son, true, an, duraklar.map((d) => d.p), true);
     const pts = decode(r.polyline);
     const gizli = yon === 'sabah' ? trimStart(pts, GIZLI_M) : trimStart([...pts].reverse(), GIZLI_M).reverse();
-    const sira = r.sira.map((i) => durak[i].id);
+    const sira = r.sira.map((i) => duraklar[i].id);
     await admin.from('routes').update({ aktif: false }).eq('yon', yon).eq('aktif', true);
     const { error } = await admin.from('routes').insert({ yon, polyline: encode(gizli), mesafe_m: r.mesafe, sure_sn: r.sure, durak_sirasi: sira, aktif: true, created_by: userId });
     if (error) throw new Error(error.message);
-    // Personel noktalarını yeni rotaya göre güncelle.
-    const { data: pk } = await admin.from('staff_pickups').select('id, lat, lng').eq('yon', yon);
-    for (const p of pk ?? []) {
-      const s = snap(gizli, p);
-      await admin.from('staff_pickups').update({ rota_mesafe_m: Math.round(s.along) }).eq('id', p.id);
+
+    // 4) Otomatik noktaları kaydet; tüm noktaların rota üzerindeki yerini güncelle.
+    for (const d of duraklar) {
+      const along = Math.round(snap(gizli, d.p).along);
+      if (d.otomatik) {
+        const { error: e } = await admin
+          .from('staff_pickups')
+          .upsert({ staff_id: d.id, yon, lat: d.p.lat, lng: d.p.lng, rota_mesafe_m: along, otomatik: true, not_metni: null }, { onConflict: 'staff_id,yon' });
+        if (e) throw new Error(e.message);
+      } else {
+        await admin.from('staff_pickups').update({ rota_mesafe_m: along }).eq('staff_id', d.id).eq('yon', yon);
+      }
     }
     sonuc[yon] = { mesafe_km: Math.round(r.mesafe / 100) / 10, sure_dk: Math.round(r.sure / 60) };
   }
