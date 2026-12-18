@@ -60,6 +60,10 @@ export interface DeparturePlan {
   onerilen_cikis: string;
   trafikli_sure_sn: number;
   hesaplandi_at: string;
+  /** Bugünkü canlı trafikli rota (sadece sabah). */
+  polyline?: string | null;
+  /** staff_id → çıkıştan sonra alınma süresi (sn). */
+  alinma_sn?: Record<string, number> | null;
 }
 
 export interface LiveTrip {
@@ -90,7 +94,7 @@ export async function fetchRoutes(): Promise<Route[]> {
 export async function fetchPlans(tarih = todayTR()): Promise<DeparturePlan[]> {
   const { data } = await supabase
     .from('departure_plans')
-    .select('tarih, yon, hedef_varis, onerilen_cikis, trafikli_sure_sn, hesaplandi_at')
+    .select('tarih, yon, hedef_varis, onerilen_cikis, trafikli_sure_sn, polyline, alinma_sn, hesaplandi_at')
     .eq('tarih', tarih)
     .eq('yon', 'sabah');
   return (data as DeparturePlan[]) ?? [];

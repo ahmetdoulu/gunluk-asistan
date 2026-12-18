@@ -46,6 +46,7 @@ export default function PersonelHome() {
   const { profile, signOut } = useAuth();
   const [staffId, setStaffId] = useState<string | null | undefined>(undefined);
   const [evVar, setEvVar] = useState(false);
+  const [ev, setEv] = useState<{ latitude: number; longitude: number } | null>(null);
   const [routes, setRoutes] = useState<Route[]>([]);
   const [pickups, setPickups] = useState<Pickup[]>([]);
   const [absences, setAbsences] = useState<Absence[]>([]);
@@ -65,7 +66,7 @@ export default function PersonelHome() {
 
   const load = useCallback(async () => {
     const [st, r, p, a, pl, t, ic] = await Promise.all([
-      supabase.from('staff').select('id, ev_lat').maybeSingle(),
+      supabase.from('staff').select('id, ev_lat, ev_lng').maybeSingle(),
       fetchRoutes(),
       supabase.from('staff_pickups').select('id, staff_id, yon, lat, lng, rota_mesafe_m, not_metni'),
       supabase.from('staff_absences').select('id, staff_id, tarih, kisim, aciklama').gte('tarih', todayTR()).order('tarih'),
@@ -75,6 +76,7 @@ export default function PersonelHome() {
     ]);
     setStaffId((st.data?.id as string | undefined) ?? null);
     setEvVar(st.data?.ev_lat != null);
+    setEv(st.data?.ev_lat != null && st.data?.ev_lng != null ? { latitude: st.data.ev_lat as number, longitude: st.data.ev_lng as number } : null);
     setRoutes(r);
     setPickups((p.data as Pickup[]) ?? []);
     setAbsences((a.data as Absence[]) ?? []);
@@ -119,8 +121,18 @@ export default function PersonelHome() {
   // Tahmini alınma saati
   let tahmin: string | null = null;
   let etaDk: number | null = null;
-  if (liveTrip && car && route && pickup && tripYon(liveTrip) === yon) {
+  const benimSn = staffId ? plan?.alinma_sn?.[staffId] : undefined;
+  const planPolyline = plan?.polyline ?? null;
+  const gunPts = planPolyline ? decodePolyline(planPolyline) : null;
+  const benimNokta = pickup ? { latitude: pickup.lat, longitude: pickup.lng } : ev;
+  if (liveTrip && car && route && tripYon(liveTrip) === yon && gunPts && benimNokta && tripYon(liveTrip) === 'sabah') {
+    // Bugünkü canlı trafikli rota üzerinde kalan yol
+    const gunRoute = { ...route, mesafe_m: routeLength(gunPts), trafikli_sure_sn: plan?.trafikli_sure_sn ?? route.sure_sn, sure_sn: plan?.trafikli_sure_sn ?? route.sure_sn };
+    etaDk = etaMinutes(gunRoute, gunPts, car, snapToRoute(gunPts, benimNokta).along);
+  } else if (liveTrip && car && route && pickup && tripYon(liveTrip) === yon) {
     etaDk = etaMinutes(route, pts, car, pickup.rota_mesafe_m);
+  } else if (plan && benimSn != null) {
+    tahmin = timeOf(new Date(new Date(plan.onerilen_cikis).getTime() + benimSn * 1000).toISOString());
   } else if (plan && route && pickup) {
     const full = route.mesafe_m;
     const kesik = routeLength(pts);

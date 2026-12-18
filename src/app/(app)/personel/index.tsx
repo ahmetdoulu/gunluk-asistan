@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { CalendarX, Car, Clock, MapPin, Plus, RefreshCw, Square, UserRound } from 'lucide-react-native';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { RouteMap } from '@/components/RouteMap';
@@ -81,10 +81,12 @@ export default function PersonelServisi() {
   );
 
   const route = routes.find((r) => r.yon === yon) ?? null;
-  const pts = useMemo(() => (route ? decodePolyline(route.polyline) : []), [route]);
+  const plan = plans.find((p) => p.yon === yon);
+  // Sabah: bugünkü canlı trafikli sıra hesaplandıysa o rota gösterilir.
+  const bugunRota = yon === 'sabah' && plan?.polyline ? plan.polyline : null;
+  const pts = decodePolyline(bugunRota ?? route?.polyline ?? '');
   const colorOf = (id: string) => STAFF_COLORS[Math.max(0, (staff ?? []).findIndex((s) => s.id === id)) % STAFF_COLORS.length];
   const nameOf = (id: string) => staff?.find((s) => s.id === id)?.ad_soyad ?? '';
-  const plan = plans.find((p) => p.yon === yon);
   const trip = trips.find((t) => tripYon(t) === yon);
   const bugunGelmeyen = absences.filter((a) => a.tarih === todayTR() && (a.kisim === 'tum_gun' || a.kisim === yon));
   const yonPickups = pickups.filter((p) => p.yon === yon);
@@ -138,6 +140,7 @@ export default function PersonelServisi() {
         {route ? <Chip icon={Clock} label={`${Math.round((route.trafikli_sure_sn ?? route.sure_sn) / 60)} dk`} /> : null}
         {route ? <Chip label={`Hesaplandı ${new Date(route.hesaplandi_at).toLocaleDateString('tr-TR')}`} /> : null}
       </View>
+      {bugunRota ? <Muted>{`Haritadaki rota, bugün ${timeOf(plan!.hesaplandi_at)} itibarıyla canlı trafiğe göre en hızlı sıradır.`}</Muted> : null}
       {markers.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 10 }}>
           {markers.map((m) => (

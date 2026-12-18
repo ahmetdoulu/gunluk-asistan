@@ -152,7 +152,7 @@ async function computeRoute(from: LatLng, to: LatLng, traffic: boolean, departur
     headers: {
       'Content-Type': 'application/json',
       'X-Goog-Api-Key': key,
-      'X-Goog-FieldMask': 'routes.duration,routes.staticDuration,routes.distanceMeters,routes.polyline.encodedPolyline,routes.optimizedIntermediateWaypointIndex',
+      'X-Goog-FieldMask': 'routes.duration,routes.staticDuration,routes.distanceMeters,routes.polyline.encodedPolyline,routes.optimizedIntermediateWaypointIndex,routes.legs.duration',
     },
     body: JSON.stringify(body),
   });
@@ -162,7 +162,8 @@ async function computeRoute(from: LatLng, to: LatLng, traffic: boolean, departur
   if (!r) throw new Error('Google rota bulamadı.');
   const sec = (s?: string) => Math.round(Number(String(s ?? '0s').replace('s', '')));
   const sira: number[] = Array.isArray(r.optimizedIntermediateWaypointIndex) && r.optimizedIntermediateWaypointIndex.length === ara.length ? r.optimizedIntermediateWaypointIndex : ara.map((_, i) => i);
-  return { polyline: r.polyline.encodedPolyline as string, mesafe: Number(r.distanceMeters), sure: sec(r.duration), statik: sec(r.staticDuration ?? r.duration), sira };
+  const legs: number[] = Array.isArray(r.legs) ? r.legs.map((l: { duration?: string }) => sec(l.duration)) : [];
+  return { polyline: r.polyline.encodedPolyline as string, mesafe: Number(r.distanceMeters), sure: sec(r.duration), statik: sec(r.staticDuration ?? r.duration), sira, legs };
 }
 
 // ---------------------------------------------------------------- yardımcılar
@@ -182,6 +183,12 @@ async function settings(admin: SupabaseClient) {
 
 const todayTR = () => new Date(Date.now() + TR_OFFSET).toISOString().slice(0, 10);
 const atTR = (tarih: string, hhmm: string) => new Date(`${tarih}T${hhmm.padStart(5, '0')}:00+03:00`);
+/** Bugün ya da (geçtiyse) yarın, verilen saate `dk` dakika eklenmiş an. */
+function sonrakiSaat(saat: string, dk: number): Date {
+  let d = new Date(atTR(todayTR(), saat).getTime() + dk * 60000);
+  if (d.getTime() < Date.now() + 5 * 60000) d = new Date(d.getTime() + 24 * 3600000);
+  return d;
+}
 const hhmm = (d: Date) => new Date(d.getTime() + TR_OFFSET).toISOString().slice(11, 16);
 
 /** Rota polyline'ı (kırpılmış) + personelin noktası → toplam yol içindeki oran. */
@@ -198,8 +205,12 @@ async function rotaHesapla(admin: SupabaseClient, userId: string | null) {
   const durak = (evler ?? []).slice(0, 25);
   const noktalar = durak.map((s) => ({ lat: s.ev_lat as number, lng: s.ev_lng as number }));
   const sonuc: Record<string, unknown> = { personel_evi: durak.length };
+  const st = await settings(admin);
   for (const yon of ['sabah', 'aksam'] as Yon[]) {
-    const r = yon === 'sabah' ? await computeRoute(ev, is, false, undefined, noktalar, true) : await computeRoute(is, ev, false, undefined, noktalar, true);
+    // Ana rota: o saatteki olağan trafiğe göre en hızlı sıra (bir sonraki sabah/akşam saati).
+    const r = yon === 'sabah'
+      ? await computeRoute(ev, is, true, sonrakiSaat(st.varis, -45), noktalar, true)
+      : await computeRoute(is, ev, true, sonrakiSaat(st.cikis, 0), noktalar, true);
     const pts = decode(r.polyline);
     const gizli = yon === 'sabah' ? trimStart(pts, GIZLI_M) : trimStart([...pts].reverse(), GIZLI_M).reverse();
     const sira = r.sira.map((i) => durak[i].id);
@@ -218,20 +229,20 @@ async function rotaHesapla(admin: SupabaseClient, userId: string | null) {
 }
 
 /** Bugün gelen personelin, rotadaki sırayla duracağı noktalar (seçtiği nokta, yoksa evi). */
-async function gunlukDuraklar(admin: SupabaseClient, yon: Yon, sira: string[], gelmiyor: Set<string>): Promise<LatLng[]> {
+async function gunlukDuraklar(admin: SupabaseClient, yon: Yon, sira: string[], gelmiyor: Set<string>): Promise<(LatLng & { id: string })[]> {
   if (!sira.length) return [];
   const [{ data: st }, { data: pk }] = await Promise.all([
     admin.from('staff').select('id, ev_lat, ev_lng, aktif').in('id', sira),
     admin.from('staff_pickups').select('staff_id, lat, lng').eq('yon', yon).in('staff_id', sira),
   ]);
-  const out: LatLng[] = [];
+  const out: (LatLng & { id: string })[] = [];
   for (const id of sira) {
     if (gelmiyor.has(id)) continue;
     const s = st?.find((x) => x.id === id);
     if (!s?.aktif) continue;
     const p = pk?.find((x) => x.staff_id === id);
-    if (p) out.push({ lat: p.lat, lng: p.lng });
-    else if (s.ev_lat != null && s.ev_lng != null) out.push({ lat: s.ev_lat, lng: s.ev_lng });
+    if (p) out.push({ id, lat: p.lat, lng: p.lng });
+    else if (s.ev_lat != null && s.ev_lng != null) out.push({ id, lat: s.ev_lat, lng: s.ev_lng });
   }
   return out;
 }
@@ -270,12 +281,23 @@ async function planYon(admin: SupabaseClient, yon: Yon, force: boolean) {
   const gelmiyor = new Set((abs ?? []).filter((a) => a.kisim === 'tum_gun' || a.kisim === yon).map((a) => a.staff_id));
   const ara = await gunlukDuraklar(admin, yon, (route.durak_sirasi as string[]) ?? [], gelmiyor);
   let cikis: Date, varis: Date, sure: number;
+  let gunPolyline: string | null = null;
+  let alinmaSn: Record<string, number> = {};
   if (yon === 'sabah') {
     const tahmin = eski ? new Date(eski.onerilen_cikis) : new Date(sabit.getTime() - 45 * 60000);
-    const r = await computeRoute(ev, is, true, tahmin > now ? tahmin : new Date(now.getTime() + 60000), ara);
+    // Canlı trafiğe göre bugünkü en hızlı sıra (gelmeyenler hariç).
+    const r = await computeRoute(ev, is, true, tahmin > now ? tahmin : new Date(now.getTime() + 60000), ara, true);
     sure = r.sure;
     varis = sabit;
     cikis = new Date(sabit.getTime() - (sure + st.tampon * 60) * 1000);
+    gunPolyline = encode(trimStart(decode(r.polyline), GIZLI_M));
+    // legs[k] → k. sırada ziyaret edilen ara nokta (ara[r.sira[k]])
+    let acc = 0;
+    r.sira.forEach((idx, k) => {
+      acc += r.legs[k] ?? 0;
+      alinmaSn[ara[idx].id] = acc;
+    });
+    if (r.legs.length !== ara.length + 1) alinmaSn = {};
   } else {
     const r = await computeRoute(is, ev, true, sabit > now ? sabit : new Date(now.getTime() + 60000), ara);
     sure = r.sure;
@@ -292,7 +314,7 @@ async function planYon(admin: SupabaseClient, yon: Yon, force: boolean) {
   await admin
     .from('departure_plans')
     .upsert(
-      { tarih, yon, hedef_varis: varis.toISOString(), onerilen_cikis: cikis.toISOString(), trafikli_sure_sn: sure, hesaplandi_at: now.toISOString(), ...(bildir ? { bildirim_at: now.toISOString() } : {}) },
+      { tarih, yon, hedef_varis: varis.toISOString(), onerilen_cikis: cikis.toISOString(), trafikli_sure_sn: sure, polyline: gunPolyline, alinma_sn: alinmaSn, hesaplandi_at: now.toISOString(), ...(bildir ? { bildirim_at: now.toISOString() } : {}) },
       { onConflict: 'tarih,yon' },
     );
   await admin.from('routes').update({ trafikli_sure_sn: sure }).eq('yon', yon).eq('aktif', true);
@@ -314,7 +336,10 @@ async function planYon(admin: SupabaseClient, yon: Yon, force: boolean) {
     if (gelmiyor.has(s.id)) continue;
     const p = pickups?.find((x) => x.staff_id === s.id);
     let metin: string;
-    if (p) {
+    const sn = alinmaSn[s.id];
+    if (sn != null) {
+      metin = `Sizi tahminen ${hhmm(new Date(cikis.getTime() + sn * 1000))} civarında ${p ? 'noktanızdan' : 'evinizin önünden'} alacağım. Çıkış ${hhmm(cikis)}.`;
+    } else if (p) {
       const frac = pickupFraction(yon, pts, route.mesafe_m, p.rota_mesafe_m);
       const alinma = new Date(cikis.getTime() + frac * sure * 1000);
       metin = `Sizi tahminen ${hhmm(alinma)} civarında noktanızdan alacağım. Çıkış ${hhmm(cikis)}.`;
