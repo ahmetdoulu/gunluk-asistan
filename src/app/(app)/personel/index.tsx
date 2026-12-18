@@ -91,12 +91,12 @@ export default function PersonelServisi() {
   const bugunGelmeyen = absences.filter((a) => a.tarih === todayTR() && (a.kisim === 'tum_gun' || a.kisim === yon));
   const yonPickups = pickups.filter((p) => p.yon === yon);
   const markerColor = (staffId: string) => (bugunGelmeyen.some((a) => a.staff_id === staffId) ? colors.faint : colorOf(staffId));
-  // Alış noktası seçen personel o noktayla, seçmeyen ev konumuyla gösterilir.
+  // Alış noktaları (dolu) ve personel evleri (ev simgesi) birlikte gösterilir.
   const markers = [
     ...yonPickups.map((p) => ({ id: p.id, coord: { latitude: p.lat, longitude: p.lng }, color: markerColor(p.staff_id), label: `${nameOf(p.staff_id)} · ${p.otomatik ? 'önerilen nokta' : 'kendi seçtiği nokta'}` })),
     ...(staff ?? [])
-      .filter((s) => s.aktif && s.ev_lat != null && s.ev_lng != null && !yonPickups.some((p) => p.staff_id === s.id))
-      .map((s) => ({ id: `ev-${s.id}`, coord: { latitude: s.ev_lat as number, longitude: s.ev_lng as number }, color: markerColor(s.id), label: `${s.ad_soyad} · ev` })),
+      .filter((s) => s.aktif && s.ev_lat != null && s.ev_lng != null)
+      .map((s) => ({ id: `ev-${s.id}`, kind: 'ev' as const, coord: { latitude: s.ev_lat as number, longitude: s.ev_lng as number }, color: markerColor(s.id), label: `${s.ad_soyad} · ev` })),
   ];
 
   async function run(key: string, fn: () => Promise<string | null>) {
@@ -143,12 +143,15 @@ export default function PersonelServisi() {
       {bugunRota ? <Muted>{`Haritadaki rota, bugün ${timeOf(plan!.hesaplandi_at)} itibarıyla canlı trafiğe göre en hızlı sıradır.`}</Muted> : null}
       {markers.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 10 }}>
-          {markers.map((m) => (
-            <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: m.color }} />
-              <Text style={{ color: colors.muted, fontSize: 13 }}>{m.label}</Text>
-            </View>
-          ))}
+          {(staff ?? [])
+            .filter((s) => s.aktif && (s.ev_lat != null || yonPickups.some((p) => p.staff_id === s.id)))
+            .map((s) => (
+              <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: markerColor(s.id) }} />
+                <Text style={{ color: colors.muted, fontSize: 13 }}>{s.ad_soyad}</Text>
+              </View>
+            ))}
+          <Text style={{ color: colors.faint, fontSize: 13 }}>Ev simgesi: personelin evi · dolu işaret: alış noktası</Text>
         </View>
       ) : null}
       {canWrite ? (

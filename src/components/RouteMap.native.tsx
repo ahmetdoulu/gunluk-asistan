@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import * as Updates from 'expo-updates';
 import { useEffect, useRef } from 'react';
+import { House } from 'lucide-react-native';
 import { View } from 'react-native';
 import type MapViewType from 'react-native-maps';
 
@@ -49,13 +50,26 @@ function GoogleRouteMap({ route, markers = [], car, selected, onPick, height = 3
         style={{ flex: 1 }}
         provider={Maps.PROVIDER_GOOGLE}
         userInterfaceStyle="dark"
+        customMapStyle={SADE_KOYU}
+        showsPointsOfInterests={false}
+        showsBuildings={false}
+        showsIndoors={false}
+        showsTraffic={false}
         toolbarEnabled={false}
         initialRegion={route.length ? { latitude: route[0].latitude, longitude: route[0].longitude, latitudeDelta: 0.12, longitudeDelta: 0.12 } : undefined}
         onPress={onPick ? (e) => onPick(e.nativeEvent.coordinate) : undefined}
       >
         {route.length ? <Maps.Polyline coordinates={route} strokeColor={colors.primaryLight} strokeWidth={5} /> : null}
         {markers.map((m) => (
-          <Maps.Marker key={m.id} coordinate={m.coord} pinColor={m.color} title={m.label} />
+          m.kind === 'ev' ? (
+            <Maps.Marker key={m.id} coordinate={m.coord} title={m.label} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
+              <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: colors.bg, borderWidth: 2, borderColor: m.color, alignItems: 'center', justifyContent: 'center' }}>
+                <House size={14} color={m.color} />
+              </View>
+            </Maps.Marker>
+          ) : (
+            <Maps.Marker key={m.id} coordinate={m.coord} pinColor={m.color} title={m.label} />
+          )
         ))}
         {selected ? <Maps.Marker coordinate={selected} pinColor={colors.success} title="Seçilen nokta" /> : null}
         {car ? <Maps.Marker coordinate={car} pinColor={colors.warn} title="Servis" /> : null}
@@ -63,3 +77,20 @@ function GoogleRouteMap({ route, markers = [], car, selected, onPick, height = 3
     </View>
   );
 }
+
+/** Koyu, sade harita: mekanlar, işletmeler, toplu taşıma ve ikonlar gizli; sadece yollar ve yer adları. */
+const SADE_KOYU = [
+  { elementType: 'geometry', stylers: [{ color: '#151b26' }] },
+  { elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
+  { elementType: 'labels.text.fill', stylers: [{ color: '#8a94a6' }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: '#0b0f17' }] },
+  { featureType: 'poi', stylers: [{ visibility: 'off' }] },
+  { featureType: 'transit', stylers: [{ visibility: 'off' }] },
+  { featureType: 'administrative.land_parcel', stylers: [{ visibility: 'off' }] },
+  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#2a3346' }] },
+  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#202838' }] },
+  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#3a4560' }] },
+  { featureType: 'road.local', elementType: 'labels', stylers: [{ visibility: 'off' }] },
+  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0e1a2b' }] },
+  { featureType: 'landscape.man_made', stylers: [{ color: '#171e2b' }] },
+];

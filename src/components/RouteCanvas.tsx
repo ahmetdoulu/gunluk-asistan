@@ -10,6 +10,8 @@ export interface MapMarkerSpec {
   coord: LatLng;
   color: string;
   label?: string;
+  /** 'ev': personelin evi (içi boş halka); yoksa alış noktası. */
+  kind?: 'ev' | 'nokta';
 }
 
 export interface RouteMapProps {
@@ -72,7 +74,11 @@ export function RouteCanvas({ route, markers = [], car, selected, onPick, height
               </G>
             ) : null}
             {markers.map((m) => (
-              <Circle key={m.id} cx={proj.to(m.coord).x} cy={proj.to(m.coord).y} r={8} fill={m.color} stroke={colors.bg} strokeWidth={2} />
+              m.kind === 'ev' ? (
+                <Circle key={m.id} cx={proj.to(m.coord).x} cy={proj.to(m.coord).y} r={7} fill={colors.bg} stroke={m.color} strokeWidth={3} />
+              ) : (
+                <Circle key={m.id} cx={proj.to(m.coord).x} cy={proj.to(m.coord).y} r={8} fill={m.color} stroke={colors.bg} strokeWidth={2} />
+              )
             ))}
             {selected ? <Circle cx={proj.to(selected).x} cy={proj.to(selected).y} r={11} fill={colors.success} stroke="#fff" strokeWidth={3} /> : null}
             {car ? (
