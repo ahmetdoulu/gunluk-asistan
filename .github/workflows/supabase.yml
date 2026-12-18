@@ -40,6 +40,6 @@ jobs:
           version: latest
       - name: Edge Function'ları yükle
         run: |
-          supabase functions deploy personel-hesap --project-ref "$SUPABASE_PROJECT_REF" --use-api
-          supabase functions deploy rota-hesapla --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api
-          supabase functions deploy bildirim-gonder --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api
+          supabase functions deploy personel-hesap --remote="$SUPABASE_PROJECT_REF" --yes --use-api
+          supabase functions deploy rota-hesapla --remote="$SUPABASE_PROJECT_REF" --yes --no-verify-jwt --use-api
+          supabase functions deploy bildirim-gonder --remote="$SUPABASE_PROJECT_REF" --yes --no-verify-jwt --use-api
