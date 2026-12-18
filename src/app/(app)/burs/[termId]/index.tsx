@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { Button, Card, Chip, ErrorText, GradientCard, Loading, Muted, Row, Screen, SectionTitle } from '@/components/ui';
+import { Button, Card, Chip, Columns, ErrorText, GradientCard, Loading, Muted, Row, Screen, SectionTitle } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { donemLabel, formatTL, termDates } from '@/lib/burs';
 import { formatShortDate, fromISODate, paymentReminderDates, toISODate } from '@/lib/dates';
@@ -16,7 +16,11 @@ interface RunInfo extends BursRun {
   toplam: number;
 }
 
-const DURUM_ETIKET = { baslamadi: 'Başlamadı', devam: 'Yarıda kaldı', tamam: 'Tamamlandı' } as const;
+const DURUM_ETIKET = {
+  baslamadi: 'Başlamadı',
+  devam: 'Yarıda kaldı',
+  tamam: 'Tamamlandı',
+} as const;
 
 export default function TermDetail() {
   const { termId } = useLocalSearchParams<{ termId: string }>();
@@ -37,10 +41,16 @@ export default function TermDetail() {
       supabase.from('holidays').select('tarih').eq('is_kapali', true),
     ]);
     if (t.error) setError(t.error.message);
-    if (t.data) setTerm({ ...(t.data as BursTerm), aylik_tutar: Number(t.data.aylik_tutar) });
+    if (t.data)
+      setTerm({
+        ...(t.data as BursTerm),
+        aylik_tutar: Number(t.data.aylik_tutar),
+      });
     setScholarCount(c.count ?? 0);
     const map: Record<string, RunInfo> = {};
-    for (const run of (r.data as (BursRun & { scholarship_payments: { durum: string }[] })[]) ?? []) {
+    for (const run of (r.data as (BursRun & {
+      scholarship_payments: { durum: string }[];
+    })[]) ?? []) {
       map[run.donem] = {
         ...run,
         toplam: run.scholarship_payments.length,
@@ -59,7 +69,10 @@ export default function TermDetail() {
 
   async function openRun(donem: string) {
     setBusy(donem);
-    const { data, error: e } = await supabase.rpc('burs_start_run', { p_term_id: termId, p_donem: donem });
+    const { data, error: e } = await supabase.rpc('burs_start_run', {
+      p_term_id: termId,
+      p_donem: donem,
+    });
     setBusy(null);
     if (e) return setError(e.message);
     router.push(`/burs/odeme/${data}`);
@@ -67,7 +80,10 @@ export default function TermDetail() {
 
   async function toggleClosed() {
     if (!term) return;
-    const { error: e } = await supabase.from('scholarship_terms').update({ durum: term.durum === 'aktif' ? 'kapali' : 'aktif' }).eq('id', term.id);
+    const { error: e } = await supabase
+      .from('scholarship_terms')
+      .update({ durum: term.durum === 'aktif' ? 'kapali' : 'aktif' })
+      .eq('id', term.id);
     if (e) return setError(e.message);
     load();
   }
@@ -78,54 +94,126 @@ export default function TermDetail() {
   const nextIdx = dates.findIndex((d) => !runs[d.donem] || runs[d.donem].durum !== 'tamam');
 
   return (
-    <Screen>
+    <Screen wide>
       <Stack.Screen options={{ title: term.ad }} />
-      <GradientCard colors={gradients.accent}>
-        <Text style={{ fontSize: 12.5, fontWeight: '700', color: 'rgba(255,255,255,0.85)', letterSpacing: 1 }}>AYLIK TOPLAM</Text>
-        <Text style={{ fontSize: 34, fontWeight: '800', color: '#fff', letterSpacing: -1, marginTop: 4 }}>{formatTL(term.aylik_tutar * scholarCount)}</Text>
-        <Text style={{ fontSize: 14, color: 'rgba(255,255,255,0.9)', marginTop: 2 }}>{`${scholarCount} aktif bursiyer × ${formatTL(term.aylik_tutar)}`}</Text>
-        <Text style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.8)', marginTop: 10 }}>
-          {`Karar ${term.karar_no}, ${formatShortDate(fromISODate(term.karar_tarihi))}${term.durum === 'kapali' ? ' · Bu dönem kapalı' : ''}`}
-        </Text>
-      </GradientCard>
-      <ErrorText>{error}</ErrorText>
+      <Columns
+        ratio={0.9}
+        left={
+          <View>
+            <GradientCard colors={gradients.accent}>
+              <Text
+                style={{
+                  fontSize: 12.5,
+                  fontWeight: '700',
+                  color: 'rgba(255,255,255,0.85)',
+                  letterSpacing: 1,
+                }}
+              >
+                AYLIK TOPLAM
+              </Text>
+              <Text
+                style={{
+                  fontSize: 34,
+                  fontWeight: '800',
+                  color: '#fff',
+                  letterSpacing: -1,
+                  marginTop: 4,
+                }}
+              >
+                {formatTL(term.aylik_tutar * scholarCount)}
+              </Text>
+              <Text
+                style={{
+                  fontSize: 14,
+                  color: 'rgba(255,255,255,0.9)',
+                  marginTop: 2,
+                }}
+              >{`${scholarCount} aktif bursiyer × ${formatTL(term.aylik_tutar)}`}</Text>
+              <Text
+                style={{
+                  fontSize: 12.5,
+                  color: 'rgba(255,255,255,0.8)',
+                  marginTop: 10,
+                }}
+              >
+                {`Karar ${term.karar_no}, ${formatShortDate(fromISODate(term.karar_tarihi))}${term.durum === 'kapali' ? ' · Bu dönem kapalı' : ''}`}
+              </Text>
+            </GradientCard>
+            <ErrorText>{error}</ErrorText>
 
-      <SectionTitle>Bursiyerler</SectionTitle>
-      <Row title="Bursiyer listesi" subtitle="Ad soyad ve IBAN, tek tek ekleme ve düzenleme" badge={String(scholarCount)} badgeColor={colors.burs} onPress={() => router.push(`/burs/${termId}/bursiyerler`)} />
-      {canWrite ? <Row title="Toplu ekle" subtitle="Excel dosyası veya yapıştırma ile" icon={Plus} badgeColor={colors.burs} onPress={() => router.push(`/burs/${termId}/toplu`)} /> : null}
-
-      <SectionTitle>Ödeme takvimi</SectionTitle>
-      {dates.map((d, i) => {
-        const run = runs[d.donem];
-        const reminders = paymentReminderDates(d.yil, d.ay, term.odeme_gunu, holidays);
-        const early = reminders.length > 1 ? ` (hatırlatma ${formatShortDate(reminders[0])})` : '';
-        const status = run ? `${DURUM_ETIKET[run.durum]} · ${run.odenen}/${run.toplam}` : toISODate(d.planlanan) < today ? 'Kayıt yok' : 'Bekliyor';
-        const isNext = i === nextIdx && term.durum === 'aktif';
-        return (
-          <Card key={d.donem} style={isNext ? { borderColor: colors.primary, backgroundColor: colors.cardHigh } : undefined}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 15.5, fontWeight: '700', color: colors.text }}>{donemLabel(d.donem)}</Text>
-                <Muted>{`${formatShortDate(d.planlanan)}${early}`}</Muted>
-              </View>
-              <Chip label={status} color={run?.durum === 'tamam' ? colors.success : run?.durum === 'devam' ? colors.warn : isNext ? colors.primaryLight : colors.faint} />
-            </View>
-            {canWrite && (isNext || run?.durum === 'devam') ? (
-              <Button
-                title={run?.durum === 'devam' ? 'Kaldığım yerden devam et' : 'Ödeme gününü başlat'}
-                onPress={() => openRun(d.donem)}
-                loading={busy === d.donem}
-                disabled={scholarCount === 0}
-              />
-            ) : run ? (
-              <Button title="Kayıtları gör" variant="secondary" onPress={() => router.push(`/burs/odeme/${run.id}`)} />
+            <SectionTitle>Bursiyerler</SectionTitle>
+            <Row
+              title="Bursiyer listesi"
+              subtitle="Ad soyad ve IBAN, tek tek ekleme ve düzenleme"
+              badge={String(scholarCount)}
+              badgeColor={colors.burs}
+              onPress={() => router.push(`/burs/${termId}/bursiyerler`)}
+            />
+            {canWrite ? (
+              <Row title="Toplu ekle" subtitle="Excel dosyası veya yapıştırma ile" icon={Plus} badgeColor={colors.burs} onPress={() => router.push(`/burs/${termId}/toplu`)} />
             ) : null}
-          </Card>
-        );
-      })}
-      {canWrite ? (
-        <Button title={term.durum === 'aktif' ? 'Dönemi kapat' : 'Dönemi yeniden aç'} variant="secondary" onPress={toggleClosed} />
-      ) : null}
+
+            {canWrite ? <Button title={term.durum === 'aktif' ? 'Dönemi kapat' : 'Dönemi yeniden aç'} variant="secondary" onPress={toggleClosed} /> : null}
+          </View>
+        }
+        right={
+          <View>
+            <SectionTitle>Ödeme takvimi</SectionTitle>
+            {dates.map((d, i) => {
+              const run = runs[d.donem];
+              const reminders = paymentReminderDates(d.yil, d.ay, term.odeme_gunu, holidays);
+              const early = reminders.length > 1 ? ` (hatırlatma ${formatShortDate(reminders[0])})` : '';
+              const status = run ? `${DURUM_ETIKET[run.durum]} · ${run.odenen}/${run.toplam}` : toISODate(d.planlanan) < today ? 'Kayıt yok' : 'Bekliyor';
+              const isNext = i === nextIdx && term.durum === 'aktif';
+              return (
+                <Card
+                  key={d.donem}
+                  style={
+                    isNext
+                      ? {
+                          borderColor: colors.primary,
+                          backgroundColor: colors.cardHigh,
+                        }
+                      : undefined
+                  }
+                >
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 10,
+                    }}
+                  >
+                    <View style={{ flex: 1 }}>
+                      <Text
+                        style={{
+                          fontSize: 15.5,
+                          fontWeight: '700',
+                          color: colors.text,
+                        }}
+                      >
+                        {donemLabel(d.donem)}
+                      </Text>
+                      <Muted>{`${formatShortDate(d.planlanan)}${early}`}</Muted>
+                    </View>
+                    <Chip label={status} color={run?.durum === 'tamam' ? colors.success : run?.durum === 'devam' ? colors.warn : isNext ? colors.primaryLight : colors.faint} />
+                  </View>
+                  {canWrite && (isNext || run?.durum === 'devam') ? (
+                    <Button
+                      title={run?.durum === 'devam' ? 'Kaldığım yerden devam et' : 'Ödeme gününü başlat'}
+                      onPress={() => openRun(d.donem)}
+                      loading={busy === d.donem}
+                      disabled={scholarCount === 0}
+                    />
+                  ) : run ? (
+                    <Button title="Kayıtları gör" variant="secondary" onPress={() => router.push(`/burs/odeme/${run.id}`)} />
+                  ) : null}
+                </Card>
+              );
+            })}
+          </View>
+        }
+      />
     </Screen>
   );
 }

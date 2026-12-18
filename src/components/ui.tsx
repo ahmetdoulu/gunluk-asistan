@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { ChevronRight, type LucideIcon } from 'lucide-react-native';
-import type { ReactNode } from 'react';
+import { Children, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -15,13 +15,52 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useLayout } from '@/lib/layout';
 import { colors, radius, soft } from '@/lib/theme';
 
-export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
+export function Screen({ children, scroll = true, wide }: { children: ReactNode; scroll?: boolean; wide?: boolean }) {
+  const { maxWidth } = useLayout();
+  const content = [s.content, { maxWidth: wide ? maxWidth : 760 }];
   return (
     <SafeAreaView style={s.screen} edges={['left', 'right']}>
-      {scroll ? <ScrollView contentContainerStyle={s.content}>{children}</ScrollView> : <View style={s.content}>{children}</View>}
+      {scroll ? <ScrollView contentContainerStyle={content}>{children}</ScrollView> : <View style={content}>{children}</View>}
     </SafeAreaView>
+  );
+}
+
+/** Kartları sütunlara dizer (tablette 2-3 sütun, telefonda tek sütun). */
+export function Grid({ children, columns, gap = 10 }: { children: ReactNode; columns?: number; gap?: number }) {
+  const layout = useLayout();
+  const n = columns ?? layout.columns;
+  const items = Children.toArray(children).filter(Boolean);
+  if (n <= 1) return <>{items}</>;
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -gap / 2 }}>
+      {items.map((c, i) => (
+        <View key={i} style={{ width: `${100 / n}%`, paddingHorizontal: gap / 2 }}>
+          {c}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** İki sütun: geniş ekranda yan yana, dar ekranda alt alta. */
+export function Columns({ left, right, ratio = 1 }: { left: ReactNode; right: ReactNode; ratio?: number }) {
+  const { wide } = useLayout();
+  if (!wide) {
+    return (
+      <>
+        {left}
+        {right}
+      </>
+    );
+  }
+  return (
+    <View style={{ flexDirection: 'row', gap: 20, alignItems: 'flex-start' }}>
+      <View style={{ flex: ratio }}>{left}</View>
+      <View style={{ flex: 1 }}>{right}</View>
+    </View>
   );
 }
 
@@ -228,7 +267,7 @@ export function Loading() {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 16, paddingBottom: 48, maxWidth: 720, width: '100%', alignSelf: 'center' },
+  content: { padding: 16, paddingBottom: 48, width: '100%', alignSelf: 'center' },
   section: { fontSize: 12.5, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 1.2, marginTop: 22, marginBottom: 10, marginHorizontal: 4 },
   card: { backgroundColor: colors.card, borderRadius: radius, padding: 16, marginBottom: 10, borderWidth: 1, borderColor: colors.border },
   warn: { backgroundColor: colors.warnBg, borderColor: colors.warnBorder },

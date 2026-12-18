@@ -4,7 +4,8 @@ import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { OgrenciToday } from '@/components/OgrenciToday';
-import { Button, Card, ErrorText, Loading, Muted, Screen, SectionTitle, Segmented } from '@/components/ui';
+import { Button, Card, ErrorText, Grid, Loading, Muted, Screen, SectionTitle, Segmented } from '@/components/ui';
+import { useLayout } from '@/lib/layout';
 import { useAuth } from '@/lib/auth';
 import { formatShortDate, toISODate } from '@/lib/dates';
 import { fetchStudentData, fetchTodayLogs, nextDays, planFor, scheduleSchoolReminders, setDuty, type DayPlan, type TripLog } from '@/lib/ogrenci';
@@ -29,8 +30,13 @@ export default function OgrenciHome() {
   const [days, setDays] = useState<StudentDay[]>([]);
   const [holidays, setHolidays] = useState<Map<string, string>>(new Map());
   const [logs, setLogs] = useState<Map<string, TripLog>>(new Map());
-  const [saat, setSaat] = useState({ baslangic: '09:00', cikis: '16:15', once: 30 });
+  const [saat, setSaat] = useState({
+    baslangic: '09:00',
+    cikis: '16:15',
+    once: 30,
+  });
   const [error, setError] = useState<string | null>(null);
+  const { tablet } = useLayout();
 
   const dates = nextDays(14);
 
@@ -47,7 +53,11 @@ export default function OgrenciHome() {
     setLogs(l);
     setError(data.error);
     const m = new Map(((st.data as { anahtar: string; deger: unknown }[]) ?? []).map((r) => [r.anahtar, r.deger]));
-    const s = { baslangic: String(m.get('okul_baslangic_saati') ?? '09:00'), cikis: String(m.get('okul_cikis_saati') ?? '16:15'), once: Number(m.get('okul_hatirlatma_dk') ?? 30) };
+    const s = {
+      baslangic: String(m.get('okul_baslangic_saati') ?? '09:00'),
+      cikis: String(m.get('okul_cikis_saati') ?? '16:15'),
+      once: Number(m.get('okul_hatirlatma_dk') ?? 30),
+    };
     setSaat(s);
     scheduleSchoolReminders(data.students, data.days, data.holidays, s.cikis, s.once).catch((e) => console.warn('Okul hatırlatması kurulamadı', e));
   }, []);
@@ -76,7 +86,7 @@ export default function OgrenciHome() {
   }
 
   return (
-    <Screen>
+    <Screen wide>
       <ErrorText>{error}</ErrorText>
       {students.map((s) => {
         const map = new Map(days.filter((d) => d.student_id === s.id).map((d) => [d.tarih, d]));
@@ -84,33 +94,73 @@ export default function OgrenciHome() {
         return (
           <View key={s.id}>
             <SectionTitle>Bugün</SectionTitle>
-            <OgrenciToday student={s} plan={today} logs={logs} okulBaslangic={saat.baslangic} okulCikis={saat.cikis} canWrite={canWrite} onChange={load} />
+            <OgrenciToday sideBySide={tablet} student={s} plan={today} logs={logs} okulBaslangic={saat.baslangic} okulCikis={saat.cikis} canWrite={canWrite} onChange={load} />
 
             <SectionTitle>Önümüzdeki 2 hafta</SectionTitle>
             <Muted>{`Kim götürüyor? Varsayılan "Ben". Akşamı "Ben" olan günlerde okul çıkışından ${saat.once} dk önce hatırlatma gelir.`}</Muted>
-            {dates.map((d) => {
-              const plan = planFor(d, map, holidays);
-              if (plan.kapali && !plan.tatilAdi) return null; // hafta sonlarını gösterme
-              return (
-                <Card key={plan.tarih} style={plan.kapali ? { opacity: 0.55 } : undefined}>
-                  <Text style={{ fontWeight: '700', fontSize: 15, color: colors.text, marginBottom: 10 }}>{formatShortDate(d)}</Text>
-                  {plan.kapali ? (
-                    <Muted>{`Okul kapalı: ${plan.tatilAdi}`}</Muted>
-                  ) : (
-                    <>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                        <Text style={{ color: colors.muted, width: 60, fontWeight: '600' }}>Sabah</Text>
-                        <OwnerChips value={plan.sabah} onChange={(v) => change(s, plan, 'sabah', v)} disabled={!canWrite} />
-                      </View>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <Text style={{ color: colors.muted, width: 60, fontWeight: '600' }}>Akşam</Text>
-                        <OwnerChips value={plan.aksam} onChange={(v) => change(s, plan, 'aksam', v)} disabled={!canWrite} />
-                      </View>
-                    </>
-                  )}
-                </Card>
-              );
-            })}
+            <Grid>
+              {dates.map((d) => {
+                const plan = planFor(d, map, holidays);
+                if (plan.kapali && !plan.tatilAdi) return null; // hafta sonlarını gösterme
+                return (
+                  <Card key={plan.tarih} style={plan.kapali ? { opacity: 0.55 } : undefined}>
+                    <Text
+                      style={{
+                        fontWeight: '700',
+                        fontSize: 15,
+                        color: colors.text,
+                        marginBottom: 10,
+                      }}
+                    >
+                      {formatShortDate(d)}
+                    </Text>
+                    {plan.kapali ? (
+                      <Muted>{`Okul kapalı: ${plan.tatilAdi}`}</Muted>
+                    ) : (
+                      <>
+                        <View
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            marginBottom: 8,
+                          }}
+                        >
+                          <Text
+                            style={{
+                              color: colors.muted,
+                              width: 60,
+                              fontWeight: '600',
+                            }}
+                          >
+                            Sabah
+                          </Text>
+                          <OwnerChips value={plan.sabah} onChange={(v) => change(s, plan, 'sabah', v)} disabled={!canWrite} />
+                        </View>
+                        <View
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                          }}
+                        >
+                          <Text
+                            style={{
+                              color: colors.muted,
+                              width: 60,
+                              fontWeight: '600',
+                            }}
+                          >
+                            Akşam
+                          </Text>
+                          <OwnerChips value={plan.aksam} onChange={(v) => change(s, plan, 'aksam', v)} disabled={!canWrite} />
+                        </View>
+                      </>
+                    )}
+                  </Card>
+                );
+              })}
+            </Grid>
           </View>
         );
       })}

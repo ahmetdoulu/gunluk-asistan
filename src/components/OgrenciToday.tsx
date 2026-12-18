@@ -17,6 +17,7 @@ export function OgrenciToday({
   okulCikis,
   canWrite,
   onChange,
+  sideBySide,
 }: {
   student: Student;
   plan: DayPlan;
@@ -25,6 +26,8 @@ export function OgrenciToday({
   okulCikis: string;
   canWrite: boolean;
   onChange: () => void;
+  /** Tablette sabah ve akşam kartlarını yan yana gösterir. */
+  sideBySide?: boolean;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -114,8 +117,17 @@ export function OgrenciToday({
 
   return (
     <>
-      {leg(true)}
-      {leg(false)}
+      {sideBySide ? (
+        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'stretch' }}>
+          <View style={{ flex: 1 }}>{leg(true)}</View>
+          <View style={{ flex: 1 }}>{leg(false)}</View>
+        </View>
+      ) : (
+        <>
+          {leg(true)}
+          {leg(false)}
+        </>
+      )}
       <ErrorText>{error}</ErrorText>
     </>
   );
