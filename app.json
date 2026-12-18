@@ -1,0 +1,74 @@
+{
+  "expo": {
+    "name": "Günlük Asistan",
+    "slug": "gunluk-asistan",
+    "scheme": "gunlukasistan",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "runtimeVersion": { "policy": "fingerprint" },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.ahmetdoulu.gunlukasistan"
+    },
+    "android": {
+      "package": "com.ahmetdoulu.gunlukasistan",
+      "adaptiveIcon": {
+        "backgroundColor": "#14532d",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION",
+        "USE_BIOMETRIC",
+        "USE_FINGERPRINT",
+        "POST_NOTIFICATIONS",
+        "CAMERA"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-sharing",
+      "expo-sqlite",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Servis yolculuğu sırasında personelin aracı canlı görebilmesi için konumunuz kullanılır.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      [
+        "expo-local-authentication",
+        { "faceIDPermission": "Hassas verileri korumak için uygulama kilidi kullanılır." }
+      ],
+      [
+        "expo-notifications",
+        { "color": "#14532d" }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Aile ziyareti fotoğraflarını eklemek için kullanılır.",
+          "cameraPermission": "Aile ziyaretinde fotoğraf çekmek için kullanılır."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
