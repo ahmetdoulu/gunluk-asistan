@@ -86,9 +86,20 @@ export async function fetchRoutes(): Promise<Route[]> {
   return (data as Route[]) ?? [];
 }
 
+/** Sadece sabah planı: akşam iş yerinden çıkış saati sabittir (ayar: is_cikis_saati). */
 export async function fetchPlans(tarih = todayTR()): Promise<DeparturePlan[]> {
-  const { data } = await supabase.from('departure_plans').select('tarih, yon, hedef_varis, onerilen_cikis, trafikli_sure_sn, hesaplandi_at').eq('tarih', tarih);
+  const { data } = await supabase
+    .from('departure_plans')
+    .select('tarih, yon, hedef_varis, onerilen_cikis, trafikli_sure_sn, hesaplandi_at')
+    .eq('tarih', tarih)
+    .eq('yon', 'sabah');
   return (data as DeparturePlan[]) ?? [];
+}
+
+/** Akşam iş yerinden sabit çıkış saati ("18:00"). */
+export async function fetchIsCikis(): Promise<string> {
+  const { data } = await supabase.from('app_settings').select('deger').eq('anahtar', 'is_cikis_saati').maybeSingle();
+  return typeof data?.deger === 'string' ? data.deger : '18:00';
 }
 
 export async function fetchTodayTrips(): Promise<LiveTrip[]> {

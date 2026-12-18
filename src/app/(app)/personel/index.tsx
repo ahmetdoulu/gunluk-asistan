@@ -10,6 +10,7 @@ import {
   callRota,
   decodePolyline,
   fetchLastPoint,
+  fetchIsCikis,
   fetchPlans,
   fetchRoutes,
   fetchTodayTrips,
@@ -41,6 +42,7 @@ export default function PersonelServisi() {
   const [pickups, setPickups] = useState<Pickup[]>([]);
   const [absences, setAbsences] = useState<Absence[]>([]);
   const [plans, setPlans] = useState<DeparturePlan[]>([]);
+  const [isCikis, setIsCikis] = useState('18:00');
   const [trips, setTrips] = useState<LiveTrip[]>([]);
   const [last, setLast] = useState<LivePoint | null>(null);
   const [yon, setYon] = useState<Yon>(new Date().getHours() < 13 ? 'sabah' : 'aksam');
@@ -50,13 +52,14 @@ export default function PersonelServisi() {
   const [aktif, setAktif] = useState(aktifYolculuk());
 
   const load = useCallback(async () => {
-    const [s, r, p, a, pl, t] = await Promise.all([
+    const [s, r, p, a, pl, t, ic] = await Promise.all([
       supabase.from('staff').select('id, user_id, ad_soyad, telefon, aktif, ev_lat, ev_lng, ev_guncellendi_at').order('ad_soyad'),
       fetchRoutes(),
       supabase.from('staff_pickups').select('id, staff_id, yon, lat, lng, rota_mesafe_m, not_metni'),
       supabase.from('staff_absences').select('id, staff_id, tarih, kisim, aciklama').gte('tarih', todayTR()).lte('tarih', todayTR(7)).order('tarih'),
       fetchPlans(),
       fetchTodayTrips(),
+      fetchIsCikis(),
     ]);
     if (s.error) setError(s.error.message);
     setStaff((s.data as Staff[]) ?? []);
@@ -65,6 +68,7 @@ export default function PersonelServisi() {
     setAbsences((a.data as Absence[]) ?? []);
     setPlans(pl);
     setTrips(t);
+    setIsCikis(ic);
     const live = t.find((x) => x.durum === 'suruyor');
     setLast(live ? await fetchLastPoint(live.id) : null);
     setAktif(aktifYolculuk());
@@ -163,16 +167,22 @@ export default function PersonelServisi() {
     <>
       <SectionTitle>Bugün · {yon === 'sabah' ? 'sabah' : 'akşam'}</SectionTitle>
       <Card>
-        {plan ? (
+        {yon === 'aksam' ? (
           <>
-            <Text style={{ color: colors.muted, fontSize: 13 }}>{yon === 'sabah' ? 'Önerilen çıkış (evden)' : 'Çıkış (iş yerinden)'}</Text>
+            <Text style={{ color: colors.muted, fontSize: 13 }}>Çıkış (iş yerinden)</Text>
+            <Text style={{ color: colors.text, fontSize: 40, fontWeight: '800' }}>{isCikis}</Text>
+            <Muted>Akşam çıkış saati sabit; hesaplanmaz ve bildirim gönderilmez.</Muted>
+          </>
+        ) : plan ? (
+          <>
+            <Text style={{ color: colors.muted, fontSize: 13 }}>Önerilen çıkış (evden)</Text>
             <Text style={{ color: colors.text, fontSize: 40, fontWeight: '800' }}>{timeOf(plan.onerilen_cikis)}</Text>
             <Muted>{`Trafikle ${Math.round(plan.trafikli_sure_sn / 60)} dk · ${timeOf(plan.hesaplandi_at)} itibarıyla`}</Muted>
           </>
         ) : (
           <Muted>Çıkış saati, saatinden önce canlı trafikle otomatik hesaplanır ve bildirim gelir.</Muted>
         )}
-        {canWrite && route ? (
+        {canWrite && route && yon === 'sabah' ? (
           <View style={{ marginTop: 10 }}>
             <Button title="Şimdi hesapla" icon={RefreshCw} variant="secondary" onPress={planHesapla} loading={busy === 'plan'} />
           </View>

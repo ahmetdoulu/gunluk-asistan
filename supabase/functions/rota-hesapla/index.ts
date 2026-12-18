@@ -378,7 +378,9 @@ Deno.serve(async (req) => {
       const tarih = todayTR();
       if (!(await isGunu(admin, tarih))) return json({ atlandi: 'iş günü değil' });
       const force = islem === 'plan';
-      const yonler: Yon[] = body.yon === 'sabah' || body.yon === 'aksam' ? [body.yon] : ['sabah', 'aksam'];
+      // Akşam çıkış saati sabit (is_cikis_saati): sadece sabah planlanır ve bildirilir.
+      if (body.yon === 'aksam') return json({ atlandi: 'akşam çıkışı sabit' });
+      const yonler: Yon[] = ['sabah'];
       const out = [];
       for (const y of yonler) out.push(await planYon(admin, y, force));
       return json({ plan: out });

@@ -11,6 +11,7 @@ import {
   decodePolyline,
   etaMinutes,
   fetchLastPoint,
+  fetchIsCikis,
   fetchPlans,
   fetchRoutes,
   fetchTodayTrips,
@@ -49,6 +50,7 @@ export default function PersonelHome() {
   const [pickups, setPickups] = useState<Pickup[]>([]);
   const [absences, setAbsences] = useState<Absence[]>([]);
   const [plans, setPlans] = useState<DeparturePlan[]>([]);
+  const [isCikis, setIsCikis] = useState('18:00');
   const [trips, setTrips] = useState<LiveTrip[]>([]);
   const [last, setLast] = useState<LivePoint | null>(null);
   const [yon, setYon] = useState<Yon>(new Date().getHours() < 13 ? 'sabah' : 'aksam');
@@ -62,13 +64,14 @@ export default function PersonelHome() {
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const [st, r, p, a, pl, t] = await Promise.all([
+    const [st, r, p, a, pl, t, ic] = await Promise.all([
       supabase.from('staff').select('id, ev_lat').maybeSingle(),
       fetchRoutes(),
       supabase.from('staff_pickups').select('id, staff_id, yon, lat, lng, rota_mesafe_m, not_metni'),
       supabase.from('staff_absences').select('id, staff_id, tarih, kisim, aciklama').gte('tarih', todayTR()).order('tarih'),
       fetchPlans(),
       fetchTodayTrips(),
+      fetchIsCikis(),
     ]);
     setStaffId((st.data?.id as string | undefined) ?? null);
     setEvVar(st.data?.ev_lat != null);
@@ -77,6 +80,7 @@ export default function PersonelHome() {
     setAbsences((a.data as Absence[]) ?? []);
     setPlans(pl);
     setTrips(t);
+    setIsCikis(ic);
     const live = t.find((x) => x.durum === 'suruyor');
     setLast(live ? await fetchLastPoint(live.id) : null);
   }, []);
@@ -215,6 +219,11 @@ export default function PersonelHome() {
             {last ? `Son konum ${timeOf(last.alinan_at)}${last.hiz_kmh != null ? ` · ${Math.round(last.hiz_kmh)} km/s` : ''}` : 'Konum bekleniyor'}
             {!pickup ? ' · noktanızı seçmediniz' : ''}
           </Text>
+        </>
+      ) : yon === 'aksam' ? (
+        <>
+          <Text style={{ color: '#fff', fontSize: 34, fontWeight: '800', marginTop: 4 }}>{isCikis}</Text>
+          <Text style={{ color: '#fff', opacity: 0.85, marginTop: 4 }}>İş yerinden çıkış saati</Text>
         </>
       ) : plan ? (
         <>
