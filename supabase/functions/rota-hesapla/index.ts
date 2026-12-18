@@ -2,8 +2,9 @@
 // Google anahtarı sadece burada, Supabase secret'ı olarak durur (GOOGLE_ROUTES_KEY).
 //
 // islem:
-//  - 'rota'        : ev→iş (sabah) ve iş→ev (akşam) rotasını hesaplar, kaydeder,
-//                    personel noktalarını yeni rotaya göre günceller. (yönetim)
+//  - 'rota'        : ev→personel evleri→iş (sabah) ve iş→personel evleri→ev (akşam) için
+//                    en hızlı sırayı ve rotayı hesaplar, kaydeder, personel noktalarını
+//                    yeni rotaya göre günceller. (yönetim)
 //  - 'plan'        : bugünün çıkış saatini hemen yeniden hesaplar. (yönetim)
 //  - 'zamanlayici' : pg_cron 10 dakikada bir çağırır; sadece gerektiğinde Google'a gider.
 //
@@ -130,7 +131,7 @@ function length(pts: LatLng[]): number {
 }
 
 // ---------------------------------------------------------------- Google
-async function computeRoute(from: LatLng, to: LatLng, traffic: boolean, departure?: Date) {
+async function computeRoute(from: LatLng, to: LatLng, traffic: boolean, departure?: Date, ara: LatLng[] = [], optimize = false) {
   const key = Deno.env.get('GOOGLE_ROUTES_KEY');
   if (!key) throw new Error('GOOGLE_ROUTES_KEY tanımlı değil (Supabase > Edge Functions > Secrets).');
   const body: Record<string, unknown> = {
@@ -141,13 +142,17 @@ async function computeRoute(from: LatLng, to: LatLng, traffic: boolean, departur
     languageCode: 'tr-TR',
     units: 'METRIC',
   };
+  if (ara.length) {
+    body.intermediates = ara.map((p) => ({ location: { latLng: { latitude: p.lat, longitude: p.lng } } }));
+    if (optimize && ara.length > 1) body.optimizeWaypointOrder = true;
+  }
   if (traffic && departure) body.departureTime = departure.toISOString();
   const res = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'X-Goog-Api-Key': key,
-      'X-Goog-FieldMask': 'routes.duration,routes.staticDuration,routes.distanceMeters,routes.polyline.encodedPolyline',
+      'X-Goog-FieldMask': 'routes.duration,routes.staticDuration,routes.distanceMeters,routes.polyline.encodedPolyline,routes.optimizedIntermediateWaypointIndex',
     },
     body: JSON.stringify(body),
   });
@@ -156,7 +161,8 @@ async function computeRoute(from: LatLng, to: LatLng, traffic: boolean, departur
   const r = out.routes?.[0];
   if (!r) throw new Error('Google rota bulamadı.');
   const sec = (s?: string) => Math.round(Number(String(s ?? '0s').replace('s', '')));
-  return { polyline: r.polyline.encodedPolyline as string, mesafe: Number(r.distanceMeters), sure: sec(r.duration), statik: sec(r.staticDuration ?? r.duration) };
+  const sira: number[] = Array.isArray(r.optimizedIntermediateWaypointIndex) && r.optimizedIntermediateWaypointIndex.length === ara.length ? r.optimizedIntermediateWaypointIndex : ara.map((_, i) => i);
+  return { polyline: r.polyline.encodedPolyline as string, mesafe: Number(r.distanceMeters), sure: sec(r.duration), statik: sec(r.staticDuration ?? r.duration), sira };
 }
 
 // ---------------------------------------------------------------- yardımcılar
@@ -188,13 +194,17 @@ function pickupFraction(yon: Yon, trimmed: LatLng[], fullM: number, along: numbe
 // ---------------------------------------------------------------- işlemler
 async function rotaHesapla(admin: SupabaseClient, userId: string | null) {
   const { ev, is } = await places(admin);
-  const sonuc: Record<string, unknown> = {};
+  const { data: evler } = await admin.from('staff').select('id, ev_lat, ev_lng').eq('aktif', true).not('ev_lat', 'is', null).not('ev_lng', 'is', null);
+  const durak = (evler ?? []).slice(0, 25);
+  const noktalar = durak.map((s) => ({ lat: s.ev_lat as number, lng: s.ev_lng as number }));
+  const sonuc: Record<string, unknown> = { personel_evi: durak.length };
   for (const yon of ['sabah', 'aksam'] as Yon[]) {
-    const r = yon === 'sabah' ? await computeRoute(ev, is, false) : await computeRoute(is, ev, false);
+    const r = yon === 'sabah' ? await computeRoute(ev, is, false, undefined, noktalar, true) : await computeRoute(is, ev, false, undefined, noktalar, true);
     const pts = decode(r.polyline);
     const gizli = yon === 'sabah' ? trimStart(pts, GIZLI_M) : trimStart([...pts].reverse(), GIZLI_M).reverse();
+    const sira = r.sira.map((i) => durak[i].id);
     await admin.from('routes').update({ aktif: false }).eq('yon', yon).eq('aktif', true);
-    const { error } = await admin.from('routes').insert({ yon, polyline: encode(gizli), mesafe_m: r.mesafe, sure_sn: r.sure, aktif: true, created_by: userId });
+    const { error } = await admin.from('routes').insert({ yon, polyline: encode(gizli), mesafe_m: r.mesafe, sure_sn: r.sure, durak_sirasi: sira, aktif: true, created_by: userId });
     if (error) throw new Error(error.message);
     // Personel noktalarını yeni rotaya göre güncelle.
     const { data: pk } = await admin.from('staff_pickups').select('id, lat, lng').eq('yon', yon);
@@ -205,6 +215,25 @@ async function rotaHesapla(admin: SupabaseClient, userId: string | null) {
     sonuc[yon] = { mesafe_km: Math.round(r.mesafe / 100) / 10, sure_dk: Math.round(r.sure / 60) };
   }
   return sonuc;
+}
+
+/** Bugün gelen personelin, rotadaki sırayla duracağı noktalar (seçtiği nokta, yoksa evi). */
+async function gunlukDuraklar(admin: SupabaseClient, yon: Yon, sira: string[], gelmiyor: Set<string>): Promise<LatLng[]> {
+  if (!sira.length) return [];
+  const [{ data: st }, { data: pk }] = await Promise.all([
+    admin.from('staff').select('id, ev_lat, ev_lng, aktif').in('id', sira),
+    admin.from('staff_pickups').select('staff_id, lat, lng').eq('yon', yon).in('staff_id', sira),
+  ]);
+  const out: LatLng[] = [];
+  for (const id of sira) {
+    if (gelmiyor.has(id)) continue;
+    const s = st?.find((x) => x.id === id);
+    if (!s?.aktif) continue;
+    const p = pk?.find((x) => x.staff_id === id);
+    if (p) out.push({ lat: p.lat, lng: p.lng });
+    else if (s.ev_lat != null && s.ev_lng != null) out.push({ lat: s.ev_lat, lng: s.ev_lng });
+  }
+  return out;
 }
 
 async function isGunu(admin: SupabaseClient, tarih: string) {
@@ -233,19 +262,22 @@ async function planYon(admin: SupabaseClient, yon: Yon, force: boolean) {
   const { data: eski } = await admin.from('departure_plans').select('onerilen_cikis, hedef_varis, bildirim_at, hesaplandi_at').eq('tarih', tarih).eq('yon', yon).maybeSingle();
   if (!force && eski && now.getTime() - new Date(eski.hesaplandi_at).getTime() < 19 * 60000) return { yon, atlandi: 'yakın zamanda hesaplandı' };
 
-  const { data: route } = await admin.from('routes').select('polyline, mesafe_m').eq('yon', yon).eq('aktif', true).maybeSingle();
+  const { data: route } = await admin.from('routes').select('polyline, mesafe_m, durak_sirasi').eq('yon', yon).eq('aktif', true).maybeSingle();
   if (!route) return { yon, atlandi: 'rota yok' };
 
   const { ev, is } = await places(admin);
+  const { data: abs } = await admin.from('staff_absences').select('staff_id, kisim').eq('tarih', tarih);
+  const gelmiyor = new Set((abs ?? []).filter((a) => a.kisim === 'tum_gun' || a.kisim === yon).map((a) => a.staff_id));
+  const ara = await gunlukDuraklar(admin, yon, (route.durak_sirasi as string[]) ?? [], gelmiyor);
   let cikis: Date, varis: Date, sure: number;
   if (yon === 'sabah') {
     const tahmin = eski ? new Date(eski.onerilen_cikis) : new Date(sabit.getTime() - 45 * 60000);
-    const r = await computeRoute(ev, is, true, tahmin > now ? tahmin : new Date(now.getTime() + 60000));
+    const r = await computeRoute(ev, is, true, tahmin > now ? tahmin : new Date(now.getTime() + 60000), ara);
     sure = r.sure;
     varis = sabit;
     cikis = new Date(sabit.getTime() - (sure + st.tampon * 60) * 1000);
   } else {
-    const r = await computeRoute(is, ev, true, sabit > now ? sabit : new Date(now.getTime() + 60000));
+    const r = await computeRoute(is, ev, true, sabit > now ? sabit : new Date(now.getTime() + 60000), ara);
     sure = r.sure;
     cikis = sabit;
     varis = new Date(sabit.getTime() + sure * 1000);
@@ -272,13 +304,11 @@ async function planYon(admin: SupabaseClient, yon: Yon, force: boolean) {
   const pts = decode(route.polyline);
 
   // Personel: gelmeyenler hariç, kendi noktasının tahmini saati.
-  const [{ data: staff }, { data: pickups }, { data: abs }, { data: owners }] = await Promise.all([
+  const [{ data: staff }, { data: pickups }, { data: owners }] = await Promise.all([
     admin.from('staff').select('id, user_id, ad_soyad').eq('aktif', true).not('user_id', 'is', null),
     admin.from('staff_pickups').select('staff_id, rota_mesafe_m').eq('yon', yon),
-    admin.from('staff_absences').select('staff_id, kisim').eq('tarih', tarih),
     admin.from('profiles').select('id').eq('rol', 'sahip').eq('aktif', true),
   ]);
-  const gelmiyor = new Set((abs ?? []).filter((a) => a.kisim === 'tum_gun' || a.kisim === yon).map((a) => a.staff_id));
   const rows: Parameters<typeof notify>[1] = [];
   for (const s of staff ?? []) {
     if (gelmiyor.has(s.id)) continue;

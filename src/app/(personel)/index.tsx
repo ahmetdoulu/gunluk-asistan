@@ -1,5 +1,6 @@
 import { useFocusEffect } from 'expo-router';
-import { CalendarX, Check, Clock, LogOut, MapPin, Navigation, X } from 'lucide-react-native';
+import * as Location from 'expo-location';
+import { CalendarX, Check, Clock, House, LogOut, MapPin, Navigation, X } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -43,6 +44,7 @@ function tarihAd(t: string): string {
 export default function PersonelHome() {
   const { profile, signOut } = useAuth();
   const [staffId, setStaffId] = useState<string | null | undefined>(undefined);
+  const [evVar, setEvVar] = useState(false);
   const [routes, setRoutes] = useState<Route[]>([]);
   const [pickups, setPickups] = useState<Pickup[]>([]);
   const [absences, setAbsences] = useState<Absence[]>([]);
@@ -61,7 +63,7 @@ export default function PersonelHome() {
 
   const load = useCallback(async () => {
     const [st, r, p, a, pl, t] = await Promise.all([
-      supabase.from('staff').select('id').maybeSingle(),
+      supabase.from('staff').select('id, ev_lat').maybeSingle(),
       fetchRoutes(),
       supabase.from('staff_pickups').select('id, staff_id, yon, lat, lng, rota_mesafe_m, not_metni'),
       supabase.from('staff_absences').select('id, staff_id, tarih, kisim, aciklama').gte('tarih', todayTR()).order('tarih'),
@@ -69,6 +71,7 @@ export default function PersonelHome() {
       fetchTodayTrips(),
     ]);
     setStaffId((st.data?.id as string | undefined) ?? null);
+    setEvVar(st.data?.ev_lat != null);
     setRoutes(r);
     setPickups((p.data as Pickup[]) ?? []);
     setAbsences((a.data as Absence[]) ?? []);
@@ -161,6 +164,23 @@ export default function PersonelHome() {
     setGAciklama('');
     setInfo('Bildirildi, servis sahibine haber gitti.');
     load();
+  }
+
+  async function evKaydet() {
+    setBusy('ev');
+    setError(null);
+    try {
+      const izin = await Location.requestForegroundPermissionsAsync();
+      if (!izin.granted) throw new Error('Konum izni verilmedi.');
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+      const { error: e } = await supabase.rpc('personel_ev_kaydet', { p_lat: pos.coords.latitude, p_lng: pos.coords.longitude });
+      if (e) throw new Error(e.message);
+      setInfo('Ev konumunuz kaydedildi. Servis rotası buna göre yeniden hesaplanacak.');
+      load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+    setBusy(null);
   }
 
   async function iptal(a: Absence) {
@@ -304,6 +324,12 @@ export default function PersonelHome() {
         }
         right={
           <>
+            <SectionTitle>Ev konumum</SectionTitle>
+            <Card>
+              <Muted>{evVar ? 'Kayıtlı. Taşındıysanız evdeyken tekrar kaydedin.' : 'Servis rotası evlerin konumuna göre çıkarılır. Evdeyken aşağıdaki düğmeye basın.'} Ev konumunuzu sadece servis sahibi görür.</Muted>
+              <View style={{ height: 10 }} />
+              <Button title={evVar ? 'Ev konumumu güncelle' : 'Şu an evdeyim, konumumu kaydet'} icon={House} variant={evVar ? 'secondary' : 'primary'} onPress={evKaydet} loading={busy === 'ev'} />
+            </Card>
             {gelmeme}
             <View style={{ height: 16 }} />
             <Button title="Çıkış yap" icon={LogOut} variant="secondary" onPress={signOut} />

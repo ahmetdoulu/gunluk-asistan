@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { decodePolyline, etaMinutes, formatPhone, loginIdentifier, normalizePhone, routeLength, snapToRoute } from '../src/lib/personelUtil.ts';
+import { decodePolyline, etaMinutes, formatPhone, loginIdentifier, normalizePhone, parseCoords, routeLength, snapToRoute } from '../src/lib/personelUtil.ts';
 
 test('telefon numarası', () => {
   assert.equal(normalizePhone('0532 123 45 67'), '905321234567');
@@ -43,4 +43,10 @@ test('tahmini varış', () => {
   assert.equal(etaMinutes(route, line, { latitude: 37.0, longitude: 37.0 }, 1000), 3);
   // nokta geçildi
   assert.equal(etaMinutes(route, line, { latitude: 37.02, longitude: 37.0 }, 500), null);
+});
+
+test('koordinat okuma', () => {
+  assert.deepEqual(parseCoords('37,1469889, 37,4056182'), { lat: 37.1469889, lng: 37.4056182 });
+  assert.deepEqual(parseCoords('37.0682427,37.3439485'), { lat: 37.0682427, lng: 37.3439485 });
+  assert.equal(parseCoords('abc'), null);
 });

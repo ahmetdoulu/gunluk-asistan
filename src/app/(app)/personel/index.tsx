@@ -51,7 +51,7 @@ export default function PersonelServisi() {
 
   const load = useCallback(async () => {
     const [s, r, p, a, pl, t] = await Promise.all([
-      supabase.from('staff').select('id, user_id, ad_soyad, telefon, aktif').order('ad_soyad'),
+      supabase.from('staff').select('id, user_id, ad_soyad, telefon, aktif, ev_lat, ev_lng, ev_guncellendi_at').order('ad_soyad'),
       fetchRoutes(),
       supabase.from('staff_pickups').select('id, staff_id, yon, lat, lng, rota_mesafe_m, not_metni'),
       supabase.from('staff_absences').select('id, staff_id, tarih, kisim, aciklama').gte('tarih', todayTR()).lte('tarih', todayTR(7)).order('tarih'),
@@ -133,7 +133,13 @@ export default function PersonelServisi() {
           <Button title={route ? 'Rotayı yeniden hesapla' : 'Rotayı hesapla'} icon={RefreshCw} variant="secondary" onPress={rotaHesapla} loading={busy === 'rota'} />
         </View>
       ) : null}
-      <Muted>Evin ilk 300 metresi rotadan çıkarılır; personel evin yerini görmez.</Muted>
+      {route && staff.some((s) => s.aktif && s.ev_guncellendi_at && new Date(s.ev_guncellendi_at) > new Date(route.hesaplandi_at)) ? (
+        <Card warn>
+          <Text style={{ color: colors.warn, fontWeight: '700' }}>Bazı personelin ev konumu rota hesaplandıktan sonra değişti. Rotayı yeniden hesaplayın.</Text>
+        </Card>
+      ) : null}
+      {staff.some((s) => s.aktif && s.ev_lat == null) ? <Muted>{`Ev konumu girilmemiş: ${staff.filter((s) => s.aktif && s.ev_lat == null).map((s) => s.ad_soyad).join(', ')}. Bu kişiler rotaya dahil edilmez.`}</Muted> : null}
+      <Muted>Rota, sizin evinizden çıkıp personellerin evlerinden geçen en hızlı sırayla hesaplanır. Evinizin ilk 300 metresi personele gösterilmez.</Muted>
     </>
   );
 

@@ -117,3 +117,12 @@ export function todayTR(offsetDays = 0): string {
   return new Date(Date.now() + 3 * 3600 * 1000 + offsetDays * 86400000).toISOString().slice(0, 10);
 }
 
+
+/** "37,1469889, 37,4056182" ya da "37.1469889,37.4056182" → koordinat. */
+export function parseCoords(input: string): { lat: number; lng: number } | null {
+  const nums = (input.match(/-?\d+(?:[.,]\d+)?/g) ?? []).map((n) => Number(n.replace(',', '.')));
+  if (nums.length !== 2) return null;
+  const [lat, lng] = nums;
+  if (!(lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180)) return null;
+  return { lat, lng };
+}

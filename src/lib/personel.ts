@@ -19,6 +19,9 @@ export interface Staff {
   ad_soyad: string;
   telefon: string;
   aktif: boolean;
+  ev_lat: number | null;
+  ev_lng: number | null;
+  ev_guncellendi_at: string | null;
 }
 
 export interface Route {
@@ -29,6 +32,7 @@ export interface Route {
   sure_sn: number;
   trafikli_sure_sn: number | null;
   hesaplandi_at: string;
+  durak_sirasi?: string[];
 }
 
 export interface Pickup {
@@ -78,7 +82,7 @@ export const KISIM_AD: Record<AbsencePart, string> = { sabah: 'Sabah', aksam: 'A
 
 // ------------------------------------------------------------ veri
 export async function fetchRoutes(): Promise<Route[]> {
-  const { data } = await supabase.from('routes').select('id, yon, polyline, mesafe_m, sure_sn, trafikli_sure_sn, hesaplandi_at').eq('aktif', true);
+  const { data } = await supabase.from('routes').select('id, yon, polyline, mesafe_m, sure_sn, trafikli_sure_sn, hesaplandi_at, durak_sirasi').eq('aktif', true);
   return (data as Route[]) ?? [];
 }
 

@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { CalendarX, Copy, KeyRound, MessageCircle, Phone, Power, Trash2 } from 'lucide-react-native';
+import { CalendarX, Copy, House, KeyRound, MessageCircle, Phone, Power, Trash2 } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 
@@ -14,6 +14,7 @@ import {
   formatPhone,
   KISIM_AD,
   loginMessage,
+  parseCoords,
   randomPassword,
   todayTR,
   type Absence,
@@ -39,18 +40,22 @@ export default function PersonelKart() {
   const [sifre, setSifre] = useState<string | null>(null);
   const [kisim, setKisim] = useState<AbsencePart>('tum_gun');
   const [tarih, setTarih] = useState(todayTR(1));
+  const [evText, setEvText] = useState('');
+  const [evInfo, setEvInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const [st, r, p, a] = await Promise.all([
-      supabase.from('staff').select('id, user_id, ad_soyad, telefon, aktif').eq('id', id).maybeSingle(),
+      supabase.from('staff').select('id, user_id, ad_soyad, telefon, aktif, ev_lat, ev_lng, ev_guncellendi_at').eq('id', id).maybeSingle(),
       fetchRoutes(),
       supabase.from('staff_pickups').select('id, staff_id, yon, lat, lng, rota_mesafe_m, not_metni').eq('staff_id', id),
       supabase.from('staff_absences').select('id, staff_id, tarih, kisim, aciklama').eq('staff_id', id).gte('tarih', todayTR()).order('tarih'),
     ]);
     if (st.error) setError(st.error.message);
-    setS((st.data as Staff | null) ?? null);
+    const staff = (st.data as Staff | null) ?? null;
+    setS(staff);
+    if (staff?.ev_lat != null && staff.ev_lng != null) setEvText(`${staff.ev_lat}, ${staff.ev_lng}`);
     setRoutes(r);
     setPickups((p.data as Pickup[]) ?? []);
     setAbsences((a.data as Absence[]) ?? []);
@@ -87,6 +92,16 @@ export default function PersonelKart() {
     load();
   }
 
+  async function evKaydet() {
+    const c = parseCoords(evText);
+    if (!c) return setError('Ev konumu: enlem ve boylamı yazın (ör. 37,1469889, 37,4056182).');
+    setError(null);
+    const { error: e } = await supabase.from('staff').update({ ev_lat: c.lat, ev_lng: c.lng }).eq('id', s!.id);
+    if (e) return setError(e.message);
+    setEvInfo('Ev konumu kaydedildi. Personel servisi ekranında rotayı yeniden hesaplayın.');
+    load();
+  }
+
   async function gelmiyor() {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(tarih)) return setError('Tarih YYYY-AA-GG biçiminde olmalı.');
     const { error: e } = await supabase.from('staff_absences').upsert({ staff_id: s!.id, tarih, kisim }, { onConflict: 'staff_id,tarih,kisim' });
@@ -111,6 +126,19 @@ export default function PersonelKart() {
           <Button title="Ara" icon={Phone} variant="secondary" onPress={() => Linking.openURL(`tel:+${s.telefon}`)} />
           <Button title="WhatsApp" icon={MessageCircle} variant="secondary" onPress={() => Linking.openURL(`https://wa.me/${s.telefon}`)} />
         </View>
+      </Card>
+
+      <SectionTitle>Ev konumu</SectionTitle>
+      <Card>
+        <Muted>{s.ev_lat != null ? `Kayıtlı${s.ev_guncellendi_at ? ` (${new Date(s.ev_guncellendi_at).toLocaleDateString('tr-TR')})` : ''}. Rota bu konumdan geçecek şekilde hesaplanır.` : 'Henüz yok. Siz yazabilirsiniz ya da personel kendi uygulamasından "Ev konumumu kaydet" ile girebilir.'}</Muted>
+        {canWrite ? (
+          <>
+            <View style={{ height: 8 }} />
+            <Field label="Enlem, boylam" value={evText} onChangeText={setEvText} placeholder="37,1469889, 37,4056182" autoCapitalize="none" />
+            <Button title="Ev konumunu kaydet" icon={House} variant="secondary" onPress={evKaydet} />
+            {evInfo ? <Text style={{ color: colors.success, marginTop: 8 }}>{evInfo}</Text> : null}
+          </>
+        ) : null}
       </Card>
 
       <SectionTitle>Alınacağı nokta</SectionTitle>
