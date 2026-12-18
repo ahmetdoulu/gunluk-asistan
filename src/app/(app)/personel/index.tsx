@@ -83,9 +83,15 @@ export default function PersonelServisi() {
   const plan = plans.find((p) => p.yon === yon);
   const trip = trips.find((t) => tripYon(t) === yon);
   const bugunGelmeyen = absences.filter((a) => a.tarih === todayTR() && (a.kisim === 'tum_gun' || a.kisim === yon));
-  const markers = pickups
-    .filter((p) => p.yon === yon)
-    .map((p) => ({ id: p.id, coord: { latitude: p.lat, longitude: p.lng }, color: bugunGelmeyen.some((a) => a.staff_id === p.staff_id) ? colors.faint : colorOf(p.staff_id), label: nameOf(p.staff_id) }));
+  const yonPickups = pickups.filter((p) => p.yon === yon);
+  const markerColor = (staffId: string) => (bugunGelmeyen.some((a) => a.staff_id === staffId) ? colors.faint : colorOf(staffId));
+  // Alış noktası seçen personel o noktayla, seçmeyen ev konumuyla gösterilir.
+  const markers = [
+    ...yonPickups.map((p) => ({ id: p.id, coord: { latitude: p.lat, longitude: p.lng }, color: markerColor(p.staff_id), label: `${nameOf(p.staff_id)} · alış noktası` })),
+    ...(staff ?? [])
+      .filter((s) => s.aktif && s.ev_lat != null && s.ev_lng != null && !yonPickups.some((p) => p.staff_id === s.id))
+      .map((s) => ({ id: `ev-${s.id}`, coord: { latitude: s.ev_lat as number, longitude: s.ev_lng as number }, color: markerColor(s.id), label: `${s.ad_soyad} · ev` })),
+  ];
 
   async function run(key: string, fn: () => Promise<string | null>) {
     setBusy(key);
@@ -128,6 +134,16 @@ export default function PersonelServisi() {
         {route ? <Chip icon={Clock} label={`${Math.round((route.trafikli_sure_sn ?? route.sure_sn) / 60)} dk`} /> : null}
         {route ? <Chip label={`Hesaplandı ${new Date(route.hesaplandi_at).toLocaleDateString('tr-TR')}`} /> : null}
       </View>
+      {markers.length ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 10 }}>
+          {markers.map((m) => (
+            <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: m.color }} />
+              <Text style={{ color: colors.muted, fontSize: 13 }}>{m.label}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
       {canWrite ? (
         <View style={{ marginTop: 10 }}>
           <Button title={route ? 'Rotayı yeniden hesapla' : 'Rotayı hesapla'} icon={RefreshCw} variant="secondary" onPress={rotaHesapla} loading={busy === 'rota'} />
