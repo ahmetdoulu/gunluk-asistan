@@ -69,6 +69,12 @@
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "2cf11421-f557-462c-868e-c43d40892273"
+      }
+    },
+    "owner": "ahmetdogulu"
   }
 }
