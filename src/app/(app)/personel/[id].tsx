@@ -49,7 +49,7 @@ export default function PersonelKart() {
     const [st, r, p, a] = await Promise.all([
       supabase.from('staff').select('id, user_id, ad_soyad, telefon, aktif, ev_lat, ev_lng, ev_guncellendi_at').eq('id', id).maybeSingle(),
       fetchRoutes(),
-      supabase.from('staff_pickups').select('id, staff_id, yon, lat, lng, rota_mesafe_m, not_metni').eq('staff_id', id),
+      supabase.from('staff_pickups').select('id, staff_id, yon, lat, lng, rota_mesafe_m, not_metni, otomatik').eq('staff_id', id),
       supabase.from('staff_absences').select('id, staff_id, tarih, kisim, aciklama').eq('staff_id', id).gte('tarih', todayTR()).order('tarih'),
     ]);
     if (st.error) setError(st.error.message);

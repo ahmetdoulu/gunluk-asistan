@@ -37,7 +37,7 @@ jobs:
         run: node scripts/supabase-migrate.mjs
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.7.0
       - name: Edge Function'ları yükle
         run: |
           supabase functions deploy personel-hesap --remote="$SUPABASE_PROJECT_REF" --yes --use-api

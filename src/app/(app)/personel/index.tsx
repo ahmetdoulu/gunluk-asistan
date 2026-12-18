@@ -55,7 +55,7 @@ export default function PersonelServisi() {
     const [s, r, p, a, pl, t, ic] = await Promise.all([
       supabase.from('staff').select('id, user_id, ad_soyad, telefon, aktif, ev_lat, ev_lng, ev_guncellendi_at').order('ad_soyad'),
       fetchRoutes(),
-      supabase.from('staff_pickups').select('id, staff_id, yon, lat, lng, rota_mesafe_m, not_metni'),
+      supabase.from('staff_pickups').select('id, staff_id, yon, lat, lng, rota_mesafe_m, not_metni, otomatik'),
       supabase.from('staff_absences').select('id, staff_id, tarih, kisim, aciklama').gte('tarih', todayTR()).lte('tarih', todayTR(7)).order('tarih'),
       fetchPlans(),
       fetchTodayTrips(),
@@ -93,7 +93,7 @@ export default function PersonelServisi() {
   const markerColor = (staffId: string) => (bugunGelmeyen.some((a) => a.staff_id === staffId) ? colors.faint : colorOf(staffId));
   // Alış noktası seçen personel o noktayla, seçmeyen ev konumuyla gösterilir.
   const markers = [
-    ...yonPickups.map((p) => ({ id: p.id, coord: { latitude: p.lat, longitude: p.lng }, color: markerColor(p.staff_id), label: `${nameOf(p.staff_id)} · alış noktası` })),
+    ...yonPickups.map((p) => ({ id: p.id, coord: { latitude: p.lat, longitude: p.lng }, color: markerColor(p.staff_id), label: `${nameOf(p.staff_id)} · ${p.otomatik ? 'önerilen nokta' : 'kendi seçtiği nokta'}` })),
     ...(staff ?? [])
       .filter((s) => s.aktif && s.ev_lat != null && s.ev_lng != null && !yonPickups.some((p) => p.staff_id === s.id))
       .map((s) => ({ id: `ev-${s.id}`, coord: { latitude: s.ev_lat as number, longitude: s.ev_lng as number }, color: markerColor(s.id), label: `${s.ad_soyad} · ev` })),
@@ -162,7 +162,7 @@ export default function PersonelServisi() {
         </Card>
       ) : null}
       {staff.some((s) => s.aktif && s.ev_lat == null) ? <Muted>{`Ev konumu girilmemiş: ${staff.filter((s) => s.aktif && s.ev_lat == null).map((s) => s.ad_soyad).join(', ')}. Bu kişiler rotaya dahil edilmez.`}</Muted> : null}
-      <Muted>Rota, sizin evinizden çıkıp personellerin evlerinden geçen en hızlı sırayla hesaplanır. Evinizin ilk 300 metresi personele gösterilmez.</Muted>
+      <Muted>Rota ana yollardan gider; her personel için evine ~5 dk yürüme mesafesinde bir alış noktası önerilir (personel isterse kendisi değiştirir). Evinizin ilk 300 metresi personele gösterilmez.</Muted>
     </>
   );
 

@@ -68,7 +68,7 @@ export default function PersonelHome() {
     const [st, r, p, a, pl, t, ic] = await Promise.all([
       supabase.from('staff').select('id, ev_lat, ev_lng').maybeSingle(),
       fetchRoutes(),
-      supabase.from('staff_pickups').select('id, staff_id, yon, lat, lng, rota_mesafe_m, not_metni'),
+      supabase.from('staff_pickups').select('id, staff_id, yon, lat, lng, rota_mesafe_m, not_metni, otomatik'),
       supabase.from('staff_absences').select('id, staff_id, tarih, kisim, aciklama').gte('tarih', todayTR()).order('tarih'),
       fetchPlans(),
       fetchTodayTrips(),
@@ -158,7 +158,7 @@ export default function PersonelHome() {
     const { error: e } = await supabase
       .from('staff_pickups')
       .upsert(
-        { staff_id: staffId, yon, lat: secim.point.latitude, lng: secim.point.longitude, rota_mesafe_m: Math.round(secim.along), not_metni: not.trim() || null },
+        { staff_id: staffId, yon, lat: secim.point.latitude, lng: secim.point.longitude, rota_mesafe_m: Math.round(secim.along), not_metni: not.trim() || null, otomatik: false },
         { onConflict: 'staff_id,yon' },
       );
     setBusy(null);
@@ -287,7 +287,7 @@ export default function PersonelHome() {
           </View>
         </Card>
       ) : !liveTrip ? (
-        <Muted>{pickup ? `Noktanız kayıtlı${pickup.not_metni ? ` (${pickup.not_metni})` : ''}. Değiştirmek için haritada rota üzerinde başka bir yere dokunun.` : 'Alınmak istediğiniz yere, mor rota çizgisinin üzerinde dokunun.'}</Muted>
+        <Muted>{pickup ? `${pickup.otomatik ? 'Alış noktanız ana yol üzerinde, evinize kısa yürüme mesafesinde önerildi' : 'Noktanız kayıtlı'}${pickup.not_metni ? ` (${pickup.not_metni})` : ''}. Değiştirmek için haritada rota üzerinde başka bir yere dokunun.` : 'Alınmak istediğiniz yere, mor rota çizgisinin üzerinde dokunun.'}</Muted>
       ) : null}
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
         <Chip icon={MapPin} label={`Sabah noktası ${pickups.some((p) => p.yon === 'sabah') ? '✓' : '—'}`} />

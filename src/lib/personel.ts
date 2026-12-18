@@ -43,6 +43,8 @@ export interface Pickup {
   lng: number;
   rota_mesafe_m: number;
   not_metni: string | null;
+  /** Rota hesaplanırken önerilen nokta (personel kendisi seçmedi). */
+  otomatik?: boolean;
 }
 
 export interface Absence {
