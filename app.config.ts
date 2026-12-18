@@ -1,9 +1,9 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 // app.json'daki ayarlara gizli olmayan ortam değerlerini ekler.
-// EAS projesi bağlanınca EAS_PROJECT_ID verilir (eas init çıktısı).
+// EAS proje kimliği app.json'da (extra.eas.projectId) ya da EAS_PROJECT_ID ortam değişkeninde olabilir.
 export default ({ config }: ConfigContext): ExpoConfig => {
-  const projectId = process.env.EAS_PROJECT_ID;
+  const projectId = process.env.EAS_PROJECT_ID || (config.extra?.eas?.projectId as string | undefined);
   return {
     ...(config as ExpoConfig),
     android: {
@@ -14,10 +14,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         googleMaps: { apiKey: process.env.GOOGLE_MAPS_ANDROID_KEY },
       },
     },
-    updates: projectId ? { url: `https://u.expo.dev/${projectId}` } : config.updates,
+    updates: projectId ? { ...config.updates, url: `https://u.expo.dev/${projectId}` } : config.updates,
     extra: {
       ...config.extra,
-      eas: projectId ? { projectId } : undefined,
+      eas: projectId ? { ...config.extra?.eas, projectId } : config.extra?.eas,
     },
   };
 };
