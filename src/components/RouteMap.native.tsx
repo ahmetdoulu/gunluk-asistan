@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import * as Updates from 'expo-updates';
 import { useEffect, useRef } from 'react';
 import { View } from 'react-native';
 import type MapViewType from 'react-native-maps';
@@ -21,7 +22,8 @@ function versionAtLeast(v: string | null | undefined, min: string): boolean {
  * Google haritası sadece harita anahtarıyla derlenmiş APK'da (1.1.0+) açılır;
  * eski APK'da anahtarsız harita uygulamayı kapatacağı için şematik çizim gösterilir.
  */
-export const nativeMapsReady = versionAtLeast(Constants.nativeAppVersion, '1.1.0');
+export const nativeMapsReady =
+  versionAtLeast(Updates.runtimeVersion, '1.1.0') || versionAtLeast(Constants.nativeAppVersion, '1.1.0');
 
 export function RouteMap(props: RouteMapProps) {
   if (!nativeMapsReady) return <RouteCanvas {...props} />;
