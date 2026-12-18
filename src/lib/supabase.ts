@@ -4,8 +4,13 @@ import { AppState, Platform } from 'react-native';
 
 import { authStorage } from './storage';
 
-const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
-const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+// Proje adresi ve publishable anahtar gizli değildir (tarayıcıda da görünür; erişimi RLS korur).
+// Ortam değişkeni yoksa (ör. EAS Update paketinde) bu varsayılanlar kullanılır.
+const DEFAULT_URL = 'https://kxixepnuxcgxgxsbneok.supabase.co';
+const DEFAULT_KEY = 'sb_publishable_pOevV4kp6uUZLGQVo1v5rQ_GgLe6_6p';
+
+const url = process.env.EXPO_PUBLIC_SUPABASE_URL || DEFAULT_URL;
+const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || DEFAULT_KEY;
 
 export const supabaseConfigured = Boolean(url && key);
 
