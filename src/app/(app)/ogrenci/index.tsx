@@ -1,0 +1,132 @@
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+
+import { OgrenciToday } from '@/components/OgrenciToday';
+import { Button, Card, ErrorText, Loading, Muted, Screen, SectionTitle } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
+import { formatShortDate, toISODate } from '@/lib/dates';
+import { fetchStudentData, fetchTodayLogs, nextDays, planFor, scheduleSchoolReminders, setDuty, type DayPlan, type TripLog } from '@/lib/ogrenci';
+import { supabase } from '@/lib/supabase';
+import { colors } from '@/lib/theme';
+import type { DutyOwner, Student, StudentDay } from '@/lib/types';
+
+const OWNERS: { value: DutyOwner; label: string }[] = [
+  { value: 'ben', label: 'Ben' },
+  { value: 'baska', label: 'Başkası' },
+  { value: 'yok', label: 'Yok' },
+];
+
+function OwnerChips({ value, onChange, disabled }: { value: DutyOwner; onChange: (v: DutyOwner) => void; disabled?: boolean }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 4 }}>
+      {OWNERS.map((o) => (
+        <Pressable
+          key={o.value}
+          disabled={disabled}
+          onPress={() => onChange(o.value)}
+          style={{ paddingVertical: 6, paddingHorizontal: 10, borderRadius: 14, backgroundColor: value === o.value ? (o.value === 'ben' ? colors.ogrenci : colors.ayarlar) : colors.border }}
+        >
+          <Text style={{ fontSize: 12.5, fontWeight: '700', color: value === o.value ? '#fff' : colors.text }}>{o.label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+export default function OgrenciHome() {
+  const { can } = useAuth();
+  const canWrite = can('ogrenci', true);
+  const [students, setStudents] = useState<Student[] | null>(null);
+  const [days, setDays] = useState<StudentDay[]>([]);
+  const [holidays, setHolidays] = useState<Map<string, string>>(new Map());
+  const [logs, setLogs] = useState<Map<string, TripLog>>(new Map());
+  const [saat, setSaat] = useState({ baslangic: '09:00', cikis: '16:15', once: 30 });
+  const [error, setError] = useState<string | null>(null);
+
+  const dates = nextDays(14);
+
+  const load = useCallback(async () => {
+    const range = nextDays(14);
+    const [data, l, st] = await Promise.all([
+      fetchStudentData(range[0], range[range.length - 1]),
+      fetchTodayLogs(toISODate(new Date())),
+      supabase.from('app_settings').select('anahtar, deger').in('anahtar', ['okul_baslangic_saati', 'okul_cikis_saati', 'okul_hatirlatma_dk']),
+    ]);
+    setStudents(data.students);
+    setDays(data.days);
+    setHolidays(data.holidays);
+    setLogs(l);
+    setError(data.error);
+    const m = new Map(((st.data as { anahtar: string; deger: unknown }[]) ?? []).map((r) => [r.anahtar, r.deger]));
+    const s = { baslangic: String(m.get('okul_baslangic_saati') ?? '09:00'), cikis: String(m.get('okul_cikis_saati') ?? '16:15'), once: Number(m.get('okul_hatirlatma_dk') ?? 30) };
+    setSaat(s);
+    scheduleSchoolReminders(data.students, data.days, data.holidays, s.cikis, s.once).catch((e) => console.warn('Okul hatırlatması kurulamadı', e));
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
+
+  async function change(s: Student, plan: DayPlan, field: 'sabah' | 'aksam', v: DutyOwner) {
+    const { error: e } = await setDuty(s.id, plan.tarih, field, v, plan);
+    if (e) return setError(e.message);
+    load();
+  }
+
+  if (!students) return <Loading />;
+
+  if (students.length === 0) {
+    return (
+      <Screen>
+        <Muted>Henüz öğrenci bilgisi girilmedi.</Muted>
+        {canWrite ? <Button title="Öğrenci bilgilerini gir" onPress={() => router.push('/ogrenci/bilgiler')} /> : null}
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen>
+      <ErrorText>{error}</ErrorText>
+      {students.map((s) => {
+        const map = new Map(days.filter((d) => d.student_id === s.id).map((d) => [d.tarih, d]));
+        const today = planFor(dates[0], map, holidays);
+        return (
+          <View key={s.id}>
+            <SectionTitle>Bugün</SectionTitle>
+            <OgrenciToday student={s} plan={today} logs={logs} okulBaslangic={saat.baslangic} okulCikis={saat.cikis} canWrite={canWrite} onChange={load} />
+
+            <SectionTitle>Önümüzdeki 2 hafta</SectionTitle>
+            <Muted>{`Kim götürüyor? Varsayılan "Ben". Akşamı "Ben" olan günlerde okul çıkışından ${saat.once} dk önce hatırlatma gelir.`}</Muted>
+            {dates.map((d) => {
+              const plan = planFor(d, map, holidays);
+              if (plan.kapali && !plan.tatilAdi) return null; // hafta sonlarını gösterme
+              return (
+                <Card key={plan.tarih} style={plan.kapali ? { opacity: 0.55 } : undefined}>
+                  <Text style={{ fontWeight: '700', color: colors.text, marginBottom: 6 }}>{formatShortDate(d)}</Text>
+                  {plan.kapali ? (
+                    <Muted>{`Okul kapalı: ${plan.tatilAdi}`}</Muted>
+                  ) : (
+                    <>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                        <Text style={{ color: colors.muted, width: 60 }}>Sabah</Text>
+                        <OwnerChips value={plan.sabah} onChange={(v) => change(s, plan, 'sabah', v)} disabled={!canWrite} />
+                      </View>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <Text style={{ color: colors.muted, width: 60 }}>Akşam</Text>
+                        <OwnerChips value={plan.aksam} onChange={(v) => change(s, plan, 'aksam', v)} disabled={!canWrite} />
+                      </View>
+                    </>
+                  )}
+                </Card>
+              );
+            })}
+          </View>
+        );
+      })}
+      {canWrite ? <Button title="Öğrenci bilgileri" variant="secondary" onPress={() => router.push('/ogrenci/bilgiler')} /> : null}
+    </Screen>
+  );
+}

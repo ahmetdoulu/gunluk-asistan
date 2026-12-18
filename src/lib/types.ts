@@ -84,3 +84,27 @@ export interface BursPayment {
   odendi_at: string | null;
   not_metni: string | null;
 }
+
+export type DutyOwner = 'ben' | 'baska' | 'yok';
+export type TripKind = 'personel_sabah' | 'personel_aksam' | 'ogrenci_sabah' | 'ogrenci_aksam' | 'adres_isi';
+export type TripEventKind = 'alindi' | 'birakildi' | 'durak_gecildi' | 'mesaj_gonderildi';
+
+export interface Student {
+  id: string;
+  takma_ad: string;
+  ev_adres: string | null;
+  ev_lat: number | null;
+  ev_lng: number | null;
+  okul_place_id: string | null;
+  aile_whatsapp: string | null;
+  aktif: boolean;
+}
+
+export interface StudentDay {
+  id: string;
+  student_id: string;
+  tarih: string;
+  sabah: DutyOwner;
+  aksam: DutyOwner;
+  not_metni: string | null;
+}

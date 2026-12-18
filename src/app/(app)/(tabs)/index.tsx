@@ -3,13 +3,16 @@ import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { OgrenciToday } from '@/components/OgrenciToday';
 import { Card, Muted, SectionTitle } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { fetchActiveTerms, formatTL, nextTermDate, scheduleBursReminders } from '@/lib/burs';
-import { formatLongDate, formatShortDate, greeting, paymentReminderDates } from '@/lib/dates';
+import { formatLongDate, formatShortDate, greeting, paymentReminderDates, toISODate } from '@/lib/dates';
 import { MODULES } from '@/lib/modules';
+import { fetchStudentData, fetchTodayLogs, planFor, type DayPlan, type TripLog } from '@/lib/ogrenci';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
+import type { Student } from '@/lib/types';
 
 interface Upcoming {
   key: string;
@@ -26,6 +29,10 @@ export default function Today() {
   const [refreshing, setRefreshing] = useState(false);
   const [upcoming, setUpcoming] = useState<Upcoming[]>([]);
   const canBurs = can('burs');
+  const canOgrenci = can('ogrenci');
+  const [ogrenci, setOgrenci] = useState<{ s: Student; plan: DayPlan }[]>([]);
+  const [logs, setLogs] = useState<Map<string, TripLog>>(new Map());
+  const [okul, setOkul] = useState({ baslangic: '09:00', cikis: '16:15' });
 
   const load = useCallback(async () => {
     const { data } = await supabase.from('holidays').select('tarih').eq('is_kapali', true);
@@ -50,7 +57,19 @@ export default function Today() {
       scheduleBursReminders(terms, hs).catch((e) => console.warn('Hatırlatma kurulamadı', e));
     }
     setUpcoming(list.sort((a, b) => a.due.getTime() - b.due.getTime()));
-  }, [canBurs]);
+
+    if (canOgrenci) {
+      const [d, l, st] = await Promise.all([
+        fetchStudentData(today, today),
+        fetchTodayLogs(toISODate(today)),
+        supabase.from('app_settings').select('anahtar, deger').in('anahtar', ['okul_baslangic_saati', 'okul_cikis_saati']),
+      ]);
+      setOgrenci(d.students.map((st2) => ({ s: st2, plan: planFor(today, new Map(d.days.filter((x) => x.student_id === st2.id).map((x) => [x.tarih, x])), d.holidays) })));
+      setLogs(l);
+      const m = new Map(((st.data as { anahtar: string; deger: unknown }[]) ?? []).map((r) => [r.anahtar, String(r.deger)]));
+      setOkul({ baslangic: m.get('okul_baslangic_saati') ?? '09:00', cikis: m.get('okul_cikis_saati') ?? '16:15' });
+    }
+  }, [canBurs, canOgrenci]);
 
   useFocusEffect(
     useCallback(() => {
@@ -73,8 +92,11 @@ export default function Today() {
         </View>
         <View style={s.body}>
           <SectionTitle>Bugünün planı</SectionTitle>
+          {ogrenci.map(({ s: st, plan }) => (
+            <OgrenciToday key={st.id} student={st} plan={plan} logs={logs} okulBaslangic={okul.baslangic} okulCikis={okul.cikis} canWrite={can('ogrenci', true)} onChange={load} />
+          ))}
           <Card>
-            <Muted>Servis ve adres işleri, ilgili modüller eklendikçe burada saat sırasıyla görünecek.</Muted>
+            <Muted>Personel servisi ve adres işleri, ilgili modüller eklendikçe burada saat sırasıyla görünecek.</Muted>
           </Card>
 
           {upcoming.length ? <SectionTitle>Yaklaşan ödemeler</SectionTitle> : null}
