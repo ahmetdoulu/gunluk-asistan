@@ -7,7 +7,7 @@
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "runtimeVersion": { "policy": "fingerprint" },
+    "runtimeVersion": { "policy": "appVersion" },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.ahmetdoulu.gunlukasistan"

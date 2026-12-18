@@ -1,0 +1,35 @@
+# Tablet için yeni APK derler (EAS Build, production profili). Sadece elle çalıştırılır.
+# Yeni APK yalnızca yerel (native) bir değişiklik olduğunda gerekir; o zaman app.json "version" artırılır.
+name: APK derle
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Expo / EAS
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - run: npm ci
+
+      - name: Kontroller (tip, lint, test)
+        run: |
+          npx tsc --noEmit
+          npx expo lint
+          npm test
+
+      - name: APK derlemesini başlat
+        run: eas build --platform android --profile production --non-interactive --no-wait
