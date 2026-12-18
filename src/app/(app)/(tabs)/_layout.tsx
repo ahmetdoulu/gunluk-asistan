@@ -1,43 +1,41 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { Tabs } from 'expo-router';
-import { Text, View } from 'react-native';
+import { Bus, ChartColumn, House, LayoutGrid, Users, type LucideIcon } from 'lucide-react-native';
+import { View } from 'react-native';
 
-import { colors } from '@/lib/theme';
+import { colors, gradients } from '@/lib/theme';
 
-function TabIcon({ letter, focused }: { letter: string; focused: boolean }) {
+function TabIcon({ icon: Icon, focused, color }: { icon: LucideIcon; focused: boolean; color: string }) {
+  if (!focused) return <Icon color={color} size={22} strokeWidth={2} />;
   return (
-    <View
-      style={{
-        width: 26,
-        height: 26,
-        borderRadius: 8,
-        backgroundColor: focused ? colors.primary : colors.border,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Text style={{ color: focused ? '#fff' : colors.muted, fontWeight: '800', fontSize: 13 }}>{letter}</Text>
-    </View>
+    <LinearGradient colors={[gradients.accent[0], gradients.accent[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingHorizontal: 16, paddingVertical: 5, borderRadius: 99 }}>
+      <Icon color="#fff" size={20} strokeWidth={2.2} />
+    </LinearGradient>
   );
 }
 
 const TABS = [
-  { name: 'index', title: 'Bugün', letter: 'B' },
-  { name: 'servis', title: 'Servis', letter: 'S' },
-  { name: 'dernek', title: 'Dernek', letter: 'D' },
-  { name: 'rapor', title: 'Rapor', letter: 'R' },
-  { name: 'diger', title: 'Diğer', letter: '⋯' },
+  { name: 'index', title: 'Bugün', icon: House },
+  { name: 'servis', title: 'Servis', icon: Bus },
+  { name: 'dernek', title: 'Dernek', icon: Users },
+  { name: 'rapor', title: 'Rapor', icon: ChartColumn },
+  { name: 'diger', title: 'Diğer', icon: LayoutGrid },
 ] as const;
 
 export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
-        headerStyle: { backgroundColor: colors.primary },
-        headerTintColor: '#fff',
-        headerTitleStyle: { fontWeight: '700' },
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.muted,
+        headerStyle: { backgroundColor: colors.bg },
+        headerShadowVisible: false,
+        headerTintColor: colors.text,
+        headerTitleStyle: { fontWeight: '800', fontSize: 20 },
+        tabBarActiveTintColor: colors.text,
+        tabBarInactiveTintColor: colors.faint,
+        tabBarStyle: { backgroundColor: colors.inset, borderTopColor: colors.border, height: 72, paddingTop: 8 },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600', marginTop: 2 },
         sceneStyle: { backgroundColor: colors.bg },
+        tabBarBackground: () => <View style={{ flex: 1, backgroundColor: colors.inset }} />,
       }}
     >
       {TABS.map((t) => (
@@ -47,7 +45,7 @@ export default function TabsLayout() {
           options={{
             title: t.title,
             headerShown: t.name !== 'index',
-            tabBarIcon: ({ focused }) => <TabIcon letter={t.letter} focused={focused} />,
+            tabBarIcon: ({ focused, color }) => <TabIcon icon={t.icon} focused={focused} color={String(color)} />,
           }}
         />
       ))}

@@ -6,8 +6,10 @@ export default function PersonelLayout() {
   return (
     <Stack
       screenOptions={{
-        headerStyle: { backgroundColor: colors.servis },
-        headerTintColor: '#fff',
+        headerStyle: { backgroundColor: colors.bg },
+        headerShadowVisible: false,
+        contentStyle: { backgroundColor: colors.bg },
+        headerTintColor: colors.text,
         title: 'Servis',
       }}
     />

@@ -76,9 +76,9 @@ function LockOverlay() {
 }
 
 const styles = StyleSheet.create({
-  lock: { backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', padding: 32 },
-  lockTitle: { color: '#fff', fontSize: 22, fontWeight: '800', marginBottom: 8 },
-  lockText: { color: '#d1fae5', fontSize: 15, textAlign: 'center', marginBottom: 24 },
-  lockButton: { backgroundColor: '#fff', borderRadius: 12, paddingVertical: 14, paddingHorizontal: 32 },
-  lockButtonText: { color: colors.primary, fontWeight: '800', fontSize: 16 },
+  lock: { backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 32 },
+  lockTitle: { color: colors.text, fontSize: 22, fontWeight: '800', marginBottom: 8 },
+  lockText: { color: colors.muted, fontSize: 15, textAlign: 'center', marginBottom: 24 },
+  lockButton: { backgroundColor: colors.primary, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 32 },
+  lockButtonText: { color: colors.onAccent, fontWeight: '800', fontSize: 16 },
 });

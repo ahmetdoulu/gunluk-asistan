@@ -1,5 +1,7 @@
+import { Bus, ChartColumn, GraduationCap, HandHeart, School, Settings, type LucideIcon } from 'lucide-react-native';
+
 import type { AppModule } from './types';
-import { colors } from './theme';
+import { colors, gradients } from './theme';
 
 /**
  * Modül kayıt defteri. Yeni bir modül eklemek için buraya bir satır eklenir;
@@ -15,17 +17,18 @@ export interface ModuleEntry {
   title: string;
   subtitle: string;
   color: string;
-  icon: string; // tek harf/simge, ikon kütüphanesi eklemeden
+  icon: LucideIcon;
+  gradient: readonly [string, string];
   href?: string;
 }
 
 export const MODULES: ModuleEntry[] = [
-  { key: 'personel-servisi', modul: 'servis', tab: 'servis', title: 'Personel Servisi', subtitle: 'Rota, duraklar, canlı takip', color: colors.servis, icon: 'P' },
-  { key: 'ogrenci-servisi', modul: 'ogrenci', tab: 'servis', title: 'Öğrenci Servisi', subtitle: 'Okul, ben / başkası takvimi', color: colors.ogrenci, icon: 'Ö', href: '/ogrenci' },
-  { key: 'aileler', modul: 'aile', tab: 'dernek', title: 'Aile Yardımları', subtitle: 'Aile kartı, ziyaret, nakdi ve ayni yardım', color: colors.aile, icon: 'A' },
-  { key: 'burs', modul: 'burs', tab: 'dernek', title: 'Üniversite Bursu', subtitle: 'Dönemler, bursiyerler, ödeme günü', color: colors.burs, icon: 'B', href: '/burs' },
-  { key: 'haftalik-rapor', modul: 'rapor', tab: 'rapor', title: 'Haftalık Rapor', subtitle: 'PDF ve WhatsApp ile gönderim', color: colors.rapor, icon: 'R' },
-  { key: 'ayarlar', modul: 'ayarlar', tab: 'diger', title: 'Ayarlar', subtitle: 'Yerler, saatler, tatiller, kullanıcılar', color: colors.ayarlar, icon: 'S', href: '/ayarlar' },
+  { key: 'personel-servisi', modul: 'servis', tab: 'servis', title: 'Personel Servisi', subtitle: 'Rota, duraklar, canlı takip', color: colors.servis, gradient: gradients.servis, icon: Bus },
+  { key: 'ogrenci-servisi', modul: 'ogrenci', tab: 'servis', title: 'Öğrenci Servisi', subtitle: 'Okul, ben / başkası takvimi', color: colors.ogrenci, gradient: gradients.ogrenci, icon: School, href: '/ogrenci' },
+  { key: 'aileler', modul: 'aile', tab: 'dernek', title: 'Aile Yardımları', subtitle: 'Aile kartı, ziyaret, nakdi ve ayni yardım', color: colors.aile, gradient: gradients.aile, icon: HandHeart },
+  { key: 'burs', modul: 'burs', tab: 'dernek', title: 'Üniversite Bursu', subtitle: 'Dönemler, bursiyerler, ödeme günü', color: colors.burs, gradient: gradients.burs, icon: GraduationCap, href: '/burs' },
+  { key: 'haftalik-rapor', modul: 'rapor', tab: 'rapor', title: 'Haftalık Rapor', subtitle: 'PDF ve WhatsApp ile gönderim', color: colors.rapor, gradient: gradients.rapor, icon: ChartColumn },
+  { key: 'ayarlar', modul: 'ayarlar', tab: 'diger', title: 'Ayarlar', subtitle: 'Yerler, saatler, tatiller, kullanıcılar', color: colors.ayarlar, gradient: gradients.ayarlar, icon: Settings, href: '/ayarlar' },
 ];
 
 export function modulesForTab(tab: TabKey): ModuleEntry[] {

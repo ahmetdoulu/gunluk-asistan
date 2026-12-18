@@ -18,10 +18,10 @@ export function ModuleList({ tab }: { tab: TabKey }) {
           key={m.key}
           title={m.title}
           subtitle={m.subtitle}
-          badge={m.icon}
+          icon={m.icon}
           badgeColor={m.color}
           onPress={m.href ? () => router.push(m.href as never) : undefined}
-          right={m.href ? <Text style={{ color: colors.muted, fontSize: 20 }}>›</Text> : <Text style={{ color: colors.muted, fontSize: 12 }}>Yakında</Text>}
+          right={m.href ? undefined : <Text style={{ color: colors.faint, fontSize: 12, fontWeight: '600' }}>Yakında</Text>}
         />
       ))}
     </>

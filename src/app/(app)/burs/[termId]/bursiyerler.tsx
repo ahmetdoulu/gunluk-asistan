@@ -88,7 +88,7 @@ export default function Bursiyerler() {
         placeholder="Ad veya IBAN ile ara"
         value={q}
         onChangeText={setQ}
-        style={{ backgroundColor: '#fff', borderRadius: 10, padding: 11, fontSize: 16, borderWidth: 1, borderColor: colors.border, marginBottom: 10 }}
+        style={{ backgroundColor: colors.inset, color: colors.text, borderRadius: 10, padding: 11, fontSize: 16, borderWidth: 1, borderColor: colors.border, marginBottom: 10 }}
       />
       <Muted>{`${items.filter((x) => x.aktif).length} aktif, ${items.filter((x) => !x.aktif).length} pasif bursiyer`}</Muted>
       <ErrorText>{error}</ErrorText>

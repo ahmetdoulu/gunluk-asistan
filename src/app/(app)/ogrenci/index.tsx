@@ -1,9 +1,10 @@
 import { router, useFocusEffect } from 'expo-router';
+import { UserRound } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { OgrenciToday } from '@/components/OgrenciToday';
-import { Button, Card, ErrorText, Loading, Muted, Screen, SectionTitle } from '@/components/ui';
+import { Button, Card, ErrorText, Loading, Muted, Screen, SectionTitle, Segmented } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { formatShortDate, toISODate } from '@/lib/dates';
 import { fetchStudentData, fetchTodayLogs, nextDays, planFor, scheduleSchoolReminders, setDuty, type DayPlan, type TripLog } from '@/lib/ogrenci';
@@ -11,27 +12,14 @@ import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import type { DutyOwner, Student, StudentDay } from '@/lib/types';
 
-const OWNERS: { value: DutyOwner; label: string }[] = [
-  { value: 'ben', label: 'Ben' },
-  { value: 'baska', label: 'Başkası' },
-  { value: 'yok', label: 'Yok' },
+const OWNERS: { value: DutyOwner; label: string; color: string }[] = [
+  { value: 'ben', label: 'Ben', color: colors.ogrenci },
+  { value: 'baska', label: 'Başkası', color: colors.servis },
+  { value: 'yok', label: 'Yok', color: colors.muted },
 ];
 
 function OwnerChips({ value, onChange, disabled }: { value: DutyOwner; onChange: (v: DutyOwner) => void; disabled?: boolean }) {
-  return (
-    <View style={{ flexDirection: 'row', gap: 4 }}>
-      {OWNERS.map((o) => (
-        <Pressable
-          key={o.value}
-          disabled={disabled}
-          onPress={() => onChange(o.value)}
-          style={{ paddingVertical: 6, paddingHorizontal: 10, borderRadius: 14, backgroundColor: value === o.value ? (o.value === 'ben' ? colors.ogrenci : colors.ayarlar) : colors.border }}
-        >
-          <Text style={{ fontSize: 12.5, fontWeight: '700', color: value === o.value ? '#fff' : colors.text }}>{o.label}</Text>
-        </Pressable>
-      ))}
-    </View>
-  );
+  return <Segmented value={value} options={OWNERS} onChange={onChange} disabled={disabled} />;
 }
 
 export default function OgrenciHome() {
@@ -105,17 +93,17 @@ export default function OgrenciHome() {
               if (plan.kapali && !plan.tatilAdi) return null; // hafta sonlarını gösterme
               return (
                 <Card key={plan.tarih} style={plan.kapali ? { opacity: 0.55 } : undefined}>
-                  <Text style={{ fontWeight: '700', color: colors.text, marginBottom: 6 }}>{formatShortDate(d)}</Text>
+                  <Text style={{ fontWeight: '700', fontSize: 15, color: colors.text, marginBottom: 10 }}>{formatShortDate(d)}</Text>
                   {plan.kapali ? (
                     <Muted>{`Okul kapalı: ${plan.tatilAdi}`}</Muted>
                   ) : (
                     <>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-                        <Text style={{ color: colors.muted, width: 60 }}>Sabah</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                        <Text style={{ color: colors.muted, width: 60, fontWeight: '600' }}>Sabah</Text>
                         <OwnerChips value={plan.sabah} onChange={(v) => change(s, plan, 'sabah', v)} disabled={!canWrite} />
                       </View>
                       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <Text style={{ color: colors.muted, width: 60 }}>Akşam</Text>
+                        <Text style={{ color: colors.muted, width: 60, fontWeight: '600' }}>Akşam</Text>
                         <OwnerChips value={plan.aksam} onChange={(v) => change(s, plan, 'aksam', v)} disabled={!canWrite} />
                       </View>
                     </>
@@ -126,7 +114,7 @@ export default function OgrenciHome() {
           </View>
         );
       })}
-      {canWrite ? <Button title="Öğrenci bilgileri" variant="secondary" onPress={() => router.push('/ogrenci/bilgiler')} /> : null}
+      {canWrite ? <Button title="Öğrenci bilgileri" icon={UserRound} variant="secondary" onPress={() => router.push('/ogrenci/bilgiler')} /> : null}
     </Screen>
   );
 }

@@ -1,11 +1,13 @@
 import { useState } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
+import { CalendarCheck } from 'lucide-react-native';
 import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Card, ErrorText, Field, Muted } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { supabaseConfigured } from '@/lib/supabase';
-import { colors } from '@/lib/theme';
+import { colors, gradients } from '@/lib/theme';
 
 export default function Login() {
   const { signIn } = useAuth();
@@ -27,6 +29,9 @@ export default function Login() {
   return (
     <SafeAreaView style={styles.root}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.center}>
+        <LinearGradient colors={[gradients.accent[0], gradients.accent[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.logo}>
+          <CalendarCheck color="#fff" size={34} strokeWidth={2} />
+        </LinearGradient>
         <Text style={styles.title}>Günlük Asistan</Text>
         <Text style={styles.subtitle}>Devam etmek için giriş yapın</Text>
         <Card style={styles.card}>
@@ -52,7 +57,7 @@ export default function Login() {
             onSubmitEditing={submit}
           />
           <ErrorText>{error}</ErrorText>
-          <Button title="Giriş yap" onPress={submit} loading={busy} />
+          <Button title="Giriş yap" onPress={submit} loading={busy} large />
           <View style={{ marginTop: 10 }}>
             <Muted>Hesabınız yoksa uygulama yöneticisinden isteyin. Kişisel veriler KVKK kapsamında korunur.</Muted>
           </View>
@@ -63,9 +68,10 @@ export default function Login() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.primary },
+  root: { flex: 1, backgroundColor: colors.bg },
+  logo: { width: 72, height: 72, borderRadius: 24, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: 18 },
   center: { flex: 1, justifyContent: 'center', padding: 20, maxWidth: 480, width: '100%', alignSelf: 'center' },
-  title: { color: '#fff', fontSize: 28, fontWeight: '800', textAlign: 'center' },
-  subtitle: { color: '#d1fae5', fontSize: 15, textAlign: 'center', marginTop: 6, marginBottom: 20 },
-  card: { padding: 18 },
+  title: { color: colors.text, fontSize: 30, fontWeight: '800', textAlign: 'center' },
+  subtitle: { color: colors.muted, fontSize: 15, textAlign: 'center', marginTop: 6, marginBottom: 20 },
+  card: { padding: 20, borderRadius: 24 },
 });

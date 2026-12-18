@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Check, Clock, House, MessageCircle, Moon, Navigation, School, Sun } from 'lucide-react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { recordAndNotify, timeOf, type DayPlan, type TripLog } from '@/lib/ogrenci';
 import { colors } from '@/lib/theme';
 import type { Student } from '@/lib/types';
 
-import { Button, Card, ErrorText, Muted } from './ui';
+import { Button, Card, Chip, ErrorText, IconBox } from './ui';
 
 /** Bugünün sabah ve akşam görevleri: Aldım / Bıraktım (WhatsApp mesajı hazır açılır). */
 export function OgrenciToday({
@@ -31,8 +32,13 @@ export function OgrenciToday({
   if (plan.kapali) {
     return (
       <Card>
-        <Text style={{ fontWeight: '700', color: colors.text }}>{student.takma_ad}</Text>
-        <Muted>{plan.tatilAdi ? `Bugün okul kapalı: ${plan.tatilAdi}` : 'Bugün hafta sonu, okul servisi yok.'}</Muted>
+        <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+          <IconBox icon={School} color={colors.faint} />
+          <View style={{ flex: 1 }}>
+            <Text style={st.title}>{student.takma_ad}</Text>
+            <Text style={st.sub}>{plan.tatilAdi ? `Bugün okul kapalı: ${plan.tatilAdi}` : 'Bugün hafta sonu, okul servisi yok.'}</Text>
+          </View>
+        </View>
       </Card>
     );
   }
@@ -49,35 +55,59 @@ export function OgrenciToday({
   const leg = (sabah: boolean) => {
     const owner = sabah ? plan.sabah : plan.aksam;
     const log = logs.get(`${student.id}:${sabah ? 'ogrenci_sabah' : 'ogrenci_aksam'}`);
-    const title = sabah ? `Sabah · evden al, okul ${okulBaslangic}` : `Akşam · okul çıkışı ${okulCikis}, eve bırak`;
+    const sub = sabah ? `Evden al, okul ${okulBaslangic}` : 'Okul çıkışı, eve bırak';
+    const chip =
+      owner === 'baska' ? (
+        <Chip label="Başkası" color={colors.faint} />
+      ) : owner === 'yok' ? (
+        <Chip label="Servis yok" color={colors.faint} />
+      ) : log?.birakildi ? (
+        <Chip label="Bitti" color={colors.success} icon={Check} />
+      ) : log?.alindi ? (
+        <Chip label="Yolda" color={colors.servis} icon={Navigation} />
+      ) : (
+        <Chip label={sabah ? okulBaslangic : okulCikis} color={colors.warn} icon={Clock} />
+      );
     return (
-      <Card key={String(sabah)} style={{ borderLeftWidth: 4, borderLeftColor: colors.ogrenci }}>
-        <Text style={{ fontWeight: '700', fontSize: 15, color: colors.text }}>{`${student.takma_ad} · ${title}`}</Text>
-        {owner !== 'ben' ? (
-          <Muted>{owner === 'baska' ? 'Bugün başkası üstlendi.' : 'Bugün servis yok.'}</Muted>
-        ) : (
+      <Card key={String(sabah)} style={owner !== 'ben' ? { opacity: 0.6 } : undefined}>
+        <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
+          <IconBox icon={sabah ? Sun : Moon} color={colors.ogrenci} />
+          <View style={{ flex: 1 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <Text style={st.title}>{`${student.takma_ad} · ${sabah ? 'Sabah' : 'Akşam'}`}</Text>
+              {chip}
+            </View>
+            <Text style={st.sub}>
+              {owner !== 'ben'
+                ? owner === 'baska'
+                  ? 'Bugün başkası üstlendi.'
+                  : 'Bugün servis yok.'
+                : log?.birakildi
+                  ? `Alındı ${timeOf(log.alindi)} · Bırakıldı ${timeOf(log.birakildi)}`
+                  : log?.alindi
+                    ? `Alındı ${timeOf(log.alindi)} · ${sub}`
+                    : sub}
+            </Text>
+          </View>
+        </View>
+        {owner === 'ben' && canWrite && !log?.birakildi ? (
           <>
-            <Muted>
-              {log?.birakildi
-                ? `Alındı ${timeOf(log.alindi)} · Bırakıldı ${timeOf(log.birakildi)}`
-                : log?.alindi
-                  ? `Alındı ${timeOf(log.alindi)}`
-                  : student.aile_whatsapp
-                    ? 'Dokununca saat kaydedilir ve aileye WhatsApp mesajı hazır açılır.'
-                    : 'Aile WhatsApp numarası girilmemiş; sadece saat kaydedilir.'}
-            </Muted>
-            {canWrite && !log?.birakildi ? (
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <View style={{ flex: 1 }}>
-                  <Button title={log?.alindi ? 'Aldım ✓' : 'Aldım'} variant={log?.alindi ? 'secondary' : 'whatsapp'} onPress={() => act(sabah, 'alindi')} loading={busy === `${sabah}-alindi`} disabled={Boolean(log?.alindi)} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Button title="Bıraktım" variant="whatsapp" onPress={() => act(sabah, 'birakildi')} loading={busy === `${sabah}-birakildi`} disabled={!log?.alindi} />
-                </View>
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+              <View style={{ flex: 1 }}>
+                <Button title="Aldım" icon={Check} variant={log?.alindi ? 'secondary' : 'success'} onPress={() => act(sabah, 'alindi')} loading={busy === `${sabah}-alindi`} disabled={Boolean(log?.alindi)} />
               </View>
-            ) : null}
+              <View style={{ flex: 1 }}>
+                <Button title="Bıraktım" icon={House} variant="success" onPress={() => act(sabah, 'birakildi')} loading={busy === `${sabah}-birakildi`} disabled={!log?.alindi} />
+              </View>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 }}>
+              <MessageCircle color={student.aile_whatsapp ? colors.whatsapp : colors.faint} size={14} />
+              <Text style={st.hint}>
+                {student.aile_whatsapp ? 'Dokununca saat kaydedilir, aileye WhatsApp mesajı hazırlanır' : 'Aile WhatsApp numarası yok; sadece saat kaydedilir'}
+              </Text>
+            </View>
           </>
-        )}
+        ) : null}
       </Card>
     );
   };
@@ -90,3 +120,9 @@ export function OgrenciToday({
     </>
   );
 }
+
+const st = StyleSheet.create({
+  title: { fontSize: 16, fontWeight: '700', color: colors.text, flexShrink: 1 },
+  sub: { fontSize: 13.5, color: colors.muted, marginTop: 3 },
+  hint: { fontSize: 12, color: colors.faint, flex: 1 },
+});

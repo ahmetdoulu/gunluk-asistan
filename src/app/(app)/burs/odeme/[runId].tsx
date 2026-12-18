@@ -1,9 +1,10 @@
 import * as Clipboard from 'expo-clipboard';
 import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { Check, ChevronLeft, ChevronRight, Copy, Info, List, Undo2 } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Button, Card, ErrorText, Loading, Muted, Screen, SectionTitle } from '@/components/ui';
+import { Button, Card, Chip, ErrorText, Loading, Muted, Screen, SectionTitle } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { donemLabel, formatTL } from '@/lib/burs';
 import { formatIban } from '@/lib/iban';
@@ -101,19 +102,19 @@ export default function OdemeEkrani() {
         <Card>
           <Text style={s.summaryTitle}>{stats.bekliyor === 0 ? 'Bu ayın ödemeleri tamamlandı' : `${stats.bekliyor} ödeme bekliyor`}</Text>
           <Muted>{`${stats.odendi} ödendi · ${stats.atlandi} atlandı · toplam ödenen ${formatTL(stats.toplamOdenen)}`}</Muted>
-          {stats.bekliyor > 0 && canWrite ? <Button title="Sıradakine geç" onPress={() => setListMode(false)} /> : null}
+          {stats.bekliyor > 0 && canWrite ? <Button title="Sıradakine geç" icon={ChevronRight} onPress={() => setListMode(false)} /> : null}
         </Card>
         <SectionTitle>Tüm kayıtlar</SectionTitle>
         {items.map((x, i) => (
           <Pressable key={x.id} onPress={canWrite ? () => { setIndex(i); setListMode(false); } : undefined}>
-            <Card warn={x.durum === 'atlandi'}>
+            <Card>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Text style={{ width: 28, color: colors.muted }}>{x.scholar.sira_no}</Text>
+                <Text style={{ width: 28, color: colors.faint, fontWeight: '700' }}>{x.scholar.sira_no}</Text>
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontWeight: '700', color: colors.text }}>{x.scholar.ad_soyad}</Text>
                   <Text style={{ fontSize: 12, color: colors.muted }}>{formatIban(x.scholar.iban)}</Text>
                 </View>
-                <Text style={{ fontWeight: '700', color: x.durum === 'odendi' ? colors.primaryLight : x.durum === 'atlandi' ? colors.aile : colors.muted }}>{ETIKET[x.durum]}</Text>
+                <Chip label={ETIKET[x.durum]} color={x.durum === 'odendi' ? colors.success : x.durum === 'atlandi' ? colors.warn : colors.faint} />
               </View>
             </Card>
           </Pressable>
@@ -124,74 +125,112 @@ export default function OdemeEkrani() {
 
   const item = items[index];
   const done = stats.odendi + stats.atlandi;
+  const kalan = items.filter((x) => x.durum === 'bekliyor').reduce((sum, x) => sum + x.tutar, 0);
   return (
     <Screen>
-      <Stack.Screen options={{ title }} />
+      <Stack.Screen
+        options={{
+          title,
+          headerRight: () => (
+            <Pressable onPress={() => setListMode(true)} hitSlop={10} accessibilityLabel="Listeyi göster" style={s.headerBtn}>
+              <List color={colors.text} size={20} />
+            </Pressable>
+          ),
+        }}
+      />
       <View style={s.progressRow}>
         <Text style={s.progressText}>{`${done} / ${stats.toplam} işlendi`}</Text>
-        <Pressable onPress={() => setListMode(true)}>
-          <Text style={{ color: colors.servis, fontWeight: '700' }}>Liste</Text>
-        </Pressable>
+        <Text style={s.progressText}>{`${formatTL(kalan)} kaldı`}</Text>
       </View>
-      <View style={s.progressBar}>
-        <View style={[s.progressFill, { width: `${stats.toplam ? (done / stats.toplam) * 100 : 0}%` }]} />
+      <View style={s.segments}>
+        {items.map((x, i) => (
+          <View
+            key={x.id}
+            style={[
+              s.segment,
+              {
+                backgroundColor:
+                  i === index ? colors.ogrenci : x.durum === 'odendi' ? colors.primary : x.durum === 'atlandi' ? colors.warn : colors.border,
+              },
+            ]}
+          />
+        ))}
       </View>
 
-      <Card style={{ padding: 18 }}>
-        <Text style={s.order}>{`Sıra ${item.scholar.sira_no}`}</Text>
+      <Card style={{ padding: 20, borderRadius: 24, backgroundColor: colors.cardHigh }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Chip label={`Sıra ${item.scholar.sira_no}`} color={colors.primaryLight} />
+          <Text style={s.copyHint}>Dokun = kopyala</Text>
+        </View>
         <Pressable onPress={() => copy('ad', item.scholar.ad_soyad)}>
           <Text style={s.name}>{item.scholar.ad_soyad}</Text>
-          <Text style={s.copyHint}>{copied === 'ad' ? 'Ad soyad kopyalandı' : 'Ad soyadı kopyalamak için dokunun'}</Text>
+          {copied === 'ad' ? <Chip label="Ad soyad kopyalandı" color={colors.success} icon={Check} /> : null}
         </Pressable>
 
         <Pressable onPress={() => copy('iban', item.scholar.iban)} style={({ pressed }) => [s.ibanBox, { opacity: pressed ? 0.7 : 1 }]}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={s.label}>IBAN</Text>
+            {copied === 'iban' ? <Chip label="Kopyalandı" color={colors.success} icon={Check} /> : <Copy color={colors.faint} size={18} />}
+          </View>
           <Text style={s.iban}>{formatIban(item.scholar.iban)}</Text>
-          <Text style={s.ibanCopy}>{copied === 'iban' ? '✓ IBAN kopyalandı' : 'IBAN\'ı kopyalamak için dokunun'}</Text>
         </Pressable>
 
-        <Pressable onPress={() => copy('tutar', String(item.tutar))}>
+        <Pressable onPress={() => copy('tutar', String(item.tutar))} style={{ marginTop: 18 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={s.label}>TUTAR</Text>
+            {copied === 'tutar' ? <Chip label="Kopyalandı" color={colors.success} icon={Check} /> : null}
+          </View>
           <Text style={s.amount}>{formatTL(item.tutar)}</Text>
-          <Text style={s.copyHint}>{copied === 'tutar' ? 'Tutar kopyalandı' : 'Tutarı kopyalamak için dokunun'}</Text>
         </Pressable>
 
-        {item.durum !== 'bekliyor' ? <Text style={s.state}>{`Durum: ${ETIKET[item.durum]}`}</Text> : null}
+        {item.durum !== 'bekliyor' ? (
+          <View style={{ marginTop: 10 }}>
+            <Chip label={`Durum: ${ETIKET[item.durum]}`} color={item.durum === 'odendi' ? colors.success : colors.warn} />
+          </View>
+        ) : null}
       </Card>
 
       <ErrorText>{error}</ErrorText>
       {canWrite && item.durum === 'bekliyor' ? (
-        <>
-          <Button title="Ödendi, sıradakine geç" onPress={() => setStatus(item, 'odendi', true)} loading={busy} />
-          <Button title="Bu ay atla" variant="secondary" onPress={() => setStatus(item, 'atlandi', true)} disabled={busy} />
-        </>
+        <Button title="Ödendi, sıradakine geç" variant="success" icon={Check} large onPress={() => setStatus(item, 'odendi', true)} loading={busy} />
       ) : null}
       {canWrite && item.durum !== 'bekliyor' ? (
-        <Button title="Geri al (bekliyor yap)" variant="secondary" onPress={() => setStatus(item, 'bekliyor', false)} disabled={busy} />
+        <Button title="Geri al (bekliyor yap)" variant="secondary" icon={Undo2} onPress={() => setStatus(item, 'bekliyor', false)} disabled={busy} />
       ) : null}
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <View style={{ flex: 1 }}>
-          <Button title="‹ Önceki" variant="secondary" onPress={() => setIndex(Math.max(0, index - 1))} disabled={index === 0} />
+          <Button title="Önceki" icon={ChevronLeft} variant="secondary" onPress={() => setIndex(Math.max(0, index - 1))} disabled={index === 0} />
         </View>
+        {canWrite && item.durum === 'bekliyor' ? (
+          <View style={{ flex: 1 }}>
+            <Button title="Bu ay atla" variant="secondary" onPress={() => setStatus(item, 'atlandi', true)} disabled={busy} />
+          </View>
+        ) : null}
         <View style={{ flex: 1 }}>
-          <Button title="Sonraki ›" variant="secondary" onPress={() => setIndex(Math.min(items.length - 1, index + 1))} disabled={index === items.length - 1} />
+          <Button title="Sonraki" icon={ChevronRight} variant="secondary" onPress={() => setIndex(Math.min(items.length - 1, index + 1))} disabled={index === items.length - 1} />
         </View>
       </View>
-      <Muted>Ödemeyi banka uygulamanızdan yapın; bu ekran sadece kayıt tutar. Uygulamayı kapatırsanız bir sonraki açılışta kaldığınız öğrenciden devam eder.</Muted>
+      <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+        <Info color={colors.faint} size={16} style={{ marginTop: 2 }} />
+        <View style={{ flex: 1 }}>
+          <Muted>Ödemeyi banka uygulamanızdan yapın; bu ekran sadece kayıt tutar. Uygulamayı kapatırsanız bir sonraki açılışta kaldığınız öğrenciden devam eder.</Muted>
+        </View>
+      </View>
     </Screen>
   );
 }
 
 const s = StyleSheet.create({
-  progressRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
-  progressText: { color: colors.muted, fontWeight: '700' },
-  progressBar: { height: 8, backgroundColor: colors.border, borderRadius: 4, overflow: 'hidden', marginBottom: 12 },
-  progressFill: { height: 8, backgroundColor: colors.burs },
-  order: { color: colors.muted, fontSize: 13, marginBottom: 4 },
-  name: { fontSize: 26, fontWeight: '800', color: colors.text },
-  copyHint: { fontSize: 12, color: colors.muted, marginBottom: 14 },
-  ibanBox: { backgroundColor: '#f3f0ff', borderRadius: 12, padding: 14, marginBottom: 14, borderWidth: 1, borderColor: '#ddd6fe' },
-  iban: { fontSize: 21, fontWeight: '700', color: colors.text, letterSpacing: 0.5, fontVariant: ['tabular-nums'] },
-  ibanCopy: { fontSize: 13, color: colors.burs, fontWeight: '700', marginTop: 6 },
-  amount: { fontSize: 28, fontWeight: '800', color: colors.primary },
-  state: { fontSize: 15, fontWeight: '700', color: colors.aile, marginTop: 4 },
+  headerBtn: { width: 40, height: 40, borderRadius: 13, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', marginRight: 8 },
+  progressRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10, marginHorizontal: 4 },
+  progressText: { color: colors.muted, fontWeight: '600', fontSize: 13 },
+  segments: { flexDirection: 'row', gap: 4, marginBottom: 18, marginHorizontal: 4 },
+  segment: { flex: 1, height: 8, borderRadius: 4 },
+  label: { fontSize: 12, fontWeight: '700', color: colors.muted, letterSpacing: 1 },
+  name: { fontSize: 30, fontWeight: '800', color: colors.text, letterSpacing: -0.6, marginTop: 14, marginBottom: 6 },
+  copyHint: { fontSize: 12.5, color: colors.faint },
+  ibanBox: { backgroundColor: colors.inset, borderRadius: 18, padding: 16, marginTop: 12, borderWidth: 1, borderColor: colors.borderStrong },
+  iban: { fontSize: 22, fontWeight: '700', color: colors.text, letterSpacing: 0.5, fontVariant: ['tabular-nums'], marginTop: 8, lineHeight: 30 },
+  amount: { fontSize: 44, fontWeight: '800', color: colors.primaryLight, letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
   summaryTitle: { fontSize: 17, fontWeight: '800', color: colors.text, marginBottom: 4 },
 });

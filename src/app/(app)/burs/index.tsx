@@ -1,3 +1,4 @@
+import { GraduationCap } from 'lucide-react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
@@ -55,7 +56,7 @@ export default function BursHome() {
             key={t.id}
             title={t.ad}
             subtitle={`${t.bursiyer} bursiyer · aylık ${formatTL(t.aylik_tutar)} · ${next ? `sıradaki ödeme ${formatShortDate(next.planlanan)}` : 'ödemeler bitti'}`}
-            badge="B"
+            icon={GraduationCap}
             badgeColor={colors.burs}
             onPress={() => router.push(`/burs/${t.id}`)}
           />

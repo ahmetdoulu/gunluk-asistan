@@ -81,7 +81,7 @@ export default function TopluEkle() {
           }}
           placeholder={'Ayşe Yılmaz\tTR33 0006 1005 1978 6457 8413 26\nMehmet Kaya\tTR32 0010 0099 9990 1234 5678 90'}
           placeholderTextColor="#9ca3af"
-          style={{ minHeight: 140, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 10, fontSize: 14, textAlignVertical: 'top', marginVertical: 8 }}
+          style={{ minHeight: 140, backgroundColor: colors.inset, color: colors.text, borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 10, fontSize: 14, textAlignVertical: 'top', marginVertical: 8 }}
         />
         <Button title="Kontrol et" onPress={() => setRows(parseScholarText(text, existing))} disabled={!text.trim()} />
         <ErrorText>{error}</ErrorText>

@@ -1,13 +1,14 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { Plus } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { Button, Card, ErrorText, Loading, Muted, Row, Screen, SectionTitle } from '@/components/ui';
+import { Button, Card, Chip, ErrorText, GradientCard, Loading, Muted, Row, Screen, SectionTitle } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { donemLabel, formatTL, termDates } from '@/lib/burs';
 import { formatShortDate, fromISODate, paymentReminderDates, toISODate } from '@/lib/dates';
 import { supabase } from '@/lib/supabase';
-import { colors } from '@/lib/theme';
+import { colors, gradients } from '@/lib/theme';
 import type { BursRun, BursTerm } from '@/lib/types';
 
 interface RunInfo extends BursRun {
@@ -79,17 +80,19 @@ export default function TermDetail() {
   return (
     <Screen>
       <Stack.Screen options={{ title: term.ad }} />
-      <Card>
-        <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }}>{term.ad}</Text>
-        <Muted>{`Aylık ${formatTL(term.aylik_tutar)} · ${scholarCount} aktif bursiyer · aylık toplam ${formatTL(term.aylik_tutar * scholarCount)}`}</Muted>
-        <Muted>{`Karar ${term.karar_no}, ${formatShortDate(fromISODate(term.karar_tarihi))}`}</Muted>
-        {term.durum === 'kapali' ? <Muted>Bu dönem kapalı.</Muted> : null}
-      </Card>
+      <GradientCard colors={gradients.accent}>
+        <Text style={{ fontSize: 12.5, fontWeight: '700', color: 'rgba(255,255,255,0.85)', letterSpacing: 1 }}>AYLIK TOPLAM</Text>
+        <Text style={{ fontSize: 34, fontWeight: '800', color: '#fff', letterSpacing: -1, marginTop: 4 }}>{formatTL(term.aylik_tutar * scholarCount)}</Text>
+        <Text style={{ fontSize: 14, color: 'rgba(255,255,255,0.9)', marginTop: 2 }}>{`${scholarCount} aktif bursiyer × ${formatTL(term.aylik_tutar)}`}</Text>
+        <Text style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.8)', marginTop: 10 }}>
+          {`Karar ${term.karar_no}, ${formatShortDate(fromISODate(term.karar_tarihi))}${term.durum === 'kapali' ? ' · Bu dönem kapalı' : ''}`}
+        </Text>
+      </GradientCard>
       <ErrorText>{error}</ErrorText>
 
       <SectionTitle>Bursiyerler</SectionTitle>
       <Row title="Bursiyer listesi" subtitle="Ad soyad ve IBAN, tek tek ekleme ve düzenleme" badge={String(scholarCount)} badgeColor={colors.burs} onPress={() => router.push(`/burs/${termId}/bursiyerler`)} />
-      {canWrite ? <Row title="Toplu ekle" subtitle="Excel dosyası veya yapıştırma ile" badge="+" badgeColor={colors.burs} onPress={() => router.push(`/burs/${termId}/toplu`)} /> : null}
+      {canWrite ? <Row title="Toplu ekle" subtitle="Excel dosyası veya yapıştırma ile" icon={Plus} badgeColor={colors.burs} onPress={() => router.push(`/burs/${termId}/toplu`)} /> : null}
 
       <SectionTitle>Ödeme takvimi</SectionTitle>
       {dates.map((d, i) => {
@@ -99,12 +102,13 @@ export default function TermDetail() {
         const status = run ? `${DURUM_ETIKET[run.durum]} · ${run.odenen}/${run.toplam}` : toISODate(d.planlanan) < today ? 'Kayıt yok' : 'Bekliyor';
         const isNext = i === nextIdx && term.durum === 'aktif';
         return (
-          <Card key={d.donem} warn={isNext}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Card key={d.donem} style={isNext ? { borderColor: colors.primary, backgroundColor: colors.cardHigh } : undefined}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 15, fontWeight: '700', color: colors.text }}>{donemLabel(d.donem)}</Text>
-                <Muted>{`${formatShortDate(d.planlanan)}${early} · ${status}`}</Muted>
+                <Text style={{ fontSize: 15.5, fontWeight: '700', color: colors.text }}>{donemLabel(d.donem)}</Text>
+                <Muted>{`${formatShortDate(d.planlanan)}${early}`}</Muted>
               </View>
+              <Chip label={status} color={run?.durum === 'tamam' ? colors.success : run?.durum === 'devam' ? colors.warn : isNext ? colors.primaryLight : colors.faint} />
             </View>
             {canWrite && (isNext || run?.durum === 'devam') ? (
               <Button
