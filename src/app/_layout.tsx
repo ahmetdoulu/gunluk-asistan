@@ -9,6 +9,7 @@ import { AuthProvider, useAuth } from '@/lib/auth';
 import { LockProvider, useLock } from '@/lib/lock';
 import { addNotificationRouting, registerExpoPush } from '@/lib/push';
 import '@/lib/surucu'; // arka plan konum görevi uygulama açılışında tanımlanmalı
+import '@/lib/rotaKayit'; // rota kaydı görevi de açılışta tanımlanmalı
 import { colors } from '@/lib/theme';
 
 export default function RootLayout() {

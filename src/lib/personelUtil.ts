@@ -48,6 +48,43 @@ export function decodePolyline(str: string): LatLng[] {
   return pts;
 }
 
+/** Google encoded polyline (5 basamak). */
+export function encodePolyline(pts: LatLng[]): string {
+  let out = '';
+  let pLat = 0;
+  let pLng = 0;
+  const enc = (v: number) => {
+    let n = v < 0 ? ~(v << 1) : v << 1;
+    while (n >= 0x20) {
+      out += String.fromCharCode((0x20 | (n & 0x1f)) + 63);
+      n >>= 5;
+    }
+    out += String.fromCharCode(n + 63);
+  };
+  for (const p of pts) {
+    const lat = Math.round(p.latitude * 1e5);
+    const lng = Math.round(p.longitude * 1e5);
+    enc(lat - pLat);
+    enc(lng - pLng);
+    pLat = lat;
+    pLng = lng;
+  }
+  return out;
+}
+
+/** Kaydedilen izin hesaplanan rotayla örtüşme oranı (izin, rotaya `esikM` metreden yakın kısmı). */
+export function overlapRatio(iz: LatLng[], rota: LatLng[], esikM = 120): number {
+  if (iz.length < 2 || rota.length < 2) return 0;
+  let yakin = 0;
+  let toplam = 0;
+  for (let i = 1; i < iz.length; i++) {
+    const d = distanceM(iz[i - 1], iz[i]);
+    toplam += d;
+    if (snapToRoute(rota, iz[i]).off <= esikM) yakin += d;
+  }
+  return toplam ? yakin / toplam : 0;
+}
+
 export function distanceM(a: LatLng, b: LatLng): number {
   const R = 6371000;
   const r = Math.PI / 180;

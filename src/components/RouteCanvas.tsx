@@ -21,18 +21,20 @@ export interface RouteMapProps {
   selected?: LatLng | null;
   onPick?: (c: LatLng) => void;
   height?: number;
+  /** Karşılaştırma için ikinci rota (ör. kendi kaydınız), turuncu çizilir. */
+  compare?: LatLng[] | null;
 }
 
 /**
  * Harita yüklenemediğinde (web, eski APK) rotanın şematik çizimi.
  * Dokunulan nokta koordinata çevrilir; böylece nokta seçimi yine çalışır.
  */
-export function RouteCanvas({ route, markers = [], car, selected, onPick, height = 320 }: RouteMapProps) {
+export function RouteCanvas({ route, markers = [], car, selected, onPick, height = 320, compare }: RouteMapProps) {
   const [w, setW] = useState(0);
   const pad = 24;
 
   const proj = useMemo(() => {
-    const all = [...route, ...markers.map((m) => m.coord), ...(car ? [car] : [])];
+    const all = [...route, ...(compare ?? []), ...markers.map((m) => m.coord), ...(car ? [car] : [])];
     if (!all.length || !w) return null;
     const lats = all.map((p) => p.latitude);
     const lngs = all.map((p) => p.longitude);
@@ -50,7 +52,7 @@ export function RouteCanvas({ route, markers = [], car, selected, onPick, height
       to: (p: LatLng) => ({ x: ox + (p.longitude - minLng) * kx * scale, y: oy + (maxLat - p.latitude) * scale }),
       from: (x: number, y: number): LatLng => ({ latitude: maxLat - (y - oy) / scale, longitude: minLng + (x - ox) / (kx * scale) }),
     };
-  }, [route, markers, car, w, height]);
+  }, [route, compare, markers, car, w, height]);
 
   const d = proj && route.length ? route.map((p, i) => `${i ? 'L' : 'M'}${proj.to(p).x.toFixed(1)},${proj.to(p).y.toFixed(1)}`).join(' ') : '';
 
@@ -65,6 +67,9 @@ export function RouteCanvas({ route, markers = [], car, selected, onPick, height
         <Pressable onPress={press} disabled={!onPick} style={{ flex: 1 }}>
           <Svg width={w} height={height} pointerEvents="none">
             <Rect x={0} y={0} width={w} height={height} fill={colors.inset} />
+            {proj && compare?.length ? (
+              <Path d={compare.map((p, i) => `${i ? 'L' : 'M'}${proj.to(p).x.toFixed(1)},${proj.to(p).y.toFixed(1)}`).join(' ')} stroke={colors.warn} strokeWidth={3} strokeDasharray="6 5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            ) : null}
             <Path d={d} stroke={colors.primary} strokeOpacity={0.35} strokeWidth={12} strokeLinecap="round" strokeLinejoin="round" fill="none" />
             <Path d={d} stroke={colors.primaryLight} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
             {route.length ? (

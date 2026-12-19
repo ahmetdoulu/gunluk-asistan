@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { decodePolyline, etaMinutes, formatPhone, loginIdentifier, normalizePhone, parseCoords, routeLength, snapToRoute } from '../src/lib/personelUtil.ts';
+import { decodePolyline, encodePolyline, etaMinutes, formatPhone, loginIdentifier, normalizePhone, overlapRatio, parseCoords, routeLength, snapToRoute } from '../src/lib/personelUtil.ts';
 
 test('telefon numarası', () => {
   assert.equal(normalizePhone('0532 123 45 67'), '905321234567');
@@ -49,4 +49,22 @@ test('koordinat okuma', () => {
   assert.deepEqual(parseCoords('37,1469889, 37,4056182'), { lat: 37.1469889, lng: 37.4056182 });
   assert.deepEqual(parseCoords('37.0682427,37.3439485'), { lat: 37.0682427, lng: 37.3439485 });
   assert.equal(parseCoords('abc'), null);
+});
+
+test('polyline kodlama ve örtüşme', () => {
+  const pts = [
+    { latitude: 37.14699, longitude: 37.40562 },
+    { latitude: 37.1, longitude: 37.38 },
+    { latitude: 37.06824, longitude: 37.34395 },
+  ];
+  const geri = decodePolyline(encodePolyline(pts));
+  assert.equal(geri.length, 3);
+  geri.forEach((p, i) => {
+    assert.ok(Math.abs(p.latitude - pts[i].latitude) < 1e-5);
+    assert.ok(Math.abs(p.longitude - pts[i].longitude) < 1e-5);
+  });
+  assert.equal(encodePolyline([{ latitude: 38.5, longitude: -120.2 }, { latitude: 40.7, longitude: -120.95 }, { latitude: 43.252, longitude: -126.453 }]), '_p~iF~ps|U_ulLnnqC_mqNvxq`@');
+  assert.ok(overlapRatio(pts, pts) > 0.99);
+  const uzak = pts.map((p) => ({ latitude: p.latitude + 0.05, longitude: p.longitude }));
+  assert.ok(overlapRatio(uzak, pts) < 0.01);
 });

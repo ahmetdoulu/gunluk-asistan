@@ -3,6 +3,7 @@ import { CalendarX, Car, Clock, MapPin, Plus, RefreshCw, Square, UserRound } fro
 import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { RotaKayitKart } from '@/components/RotaKayitKart';
 import { RouteMap } from '@/components/RouteMap';
 import { Button, Card, Chip, Columns, ErrorText, Loading, Muted, Row, Screen, SectionTitle, Segmented } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
@@ -25,6 +26,7 @@ import {
   type LiveTrip,
   type Pickup,
   type Route,
+  type LatLng,
   type Staff,
   type Yon,
 } from '@/lib/personel';
@@ -47,6 +49,7 @@ export default function PersonelServisi() {
   const [last, setLast] = useState<LivePoint | null>(null);
   const [yon, setYon] = useState<Yon>(new Date().getHours() < 13 ? 'sabah' : 'aksam');
   const [busy, setBusy] = useState<string | null>(null);
+  const [kiyas, setKiyas] = useState<LatLng[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [aktif, setAktif] = useState(aktifYolculuk());
@@ -127,14 +130,17 @@ export default function PersonelServisi() {
     <>
       <Segmented
         value={yon}
-        onChange={setYon}
+        onChange={(v) => {
+          setYon(v);
+          setKiyas(null);
+        }}
         options={[
           { value: 'sabah', label: 'Sabah · ev → iş' },
           { value: 'aksam', label: 'Akşam · iş → ev' },
         ]}
       />
       <View style={{ height: 12 }} />
-      <RouteMap route={pts} markers={markers} car={trip?.durum === 'suruyor' && last ? { latitude: last.lat, longitude: last.lng } : null} height={360} />
+      <RouteMap route={pts} compare={kiyas} markers={markers} car={trip?.durum === 'suruyor' && last ? { latitude: last.lat, longitude: last.lng } : null} height={360} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
         {route ? <Chip icon={MapPin} label={`${(route.mesafe_m / 1000).toFixed(1)} km`} /> : null}
         {route ? <Chip icon={Clock} label={`${Math.round((route.trafikli_sure_sn ?? route.sure_sn) / 60)} dk`} /> : null}
@@ -234,6 +240,8 @@ export default function PersonelServisi() {
           {trip?.durum === 'bitti' ? <Muted>{`Bugünkü yolculuk bitti${trip.baslangic ? ` (başlangıç ${timeOf(trip.baslangic)})` : ''}.`}</Muted> : null}
         </Card>
       ) : null}
+
+      {canWrite ? <RotaKayitKart key={yon} yon={yon} route={route} routePts={pts} onCompare={setKiyas} /> : null}
 
       <SectionTitle>Gelmeyenler (7 gün)</SectionTitle>
       {absences.length ? (

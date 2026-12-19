@@ -31,17 +31,18 @@ export function RouteMap(props: RouteMapProps) {
   return <GoogleRouteMap {...props} />;
 }
 
-function GoogleRouteMap({ route, markers = [], car, selected, onPick, height = 320 }: RouteMapProps) {
+function GoogleRouteMap({ route, markers = [], car, selected, onPick, height = 320, compare }: RouteMapProps) {
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- sadece hazır APK'da yüklenir
   const Maps = require('react-native-maps') as typeof import('react-native-maps');
   const MapView = Maps.default;
   const ref = useRef<MapViewType>(null);
 
   useEffect(() => {
-    if (!route.length) return;
-    const t = setTimeout(() => ref.current?.fitToCoordinates(route, { edgePadding: { top: 40, right: 40, bottom: 40, left: 40 }, animated: false }), 300);
+    const hepsi = [...route, ...(compare ?? [])];
+    if (!hepsi.length) return;
+    const t = setTimeout(() => ref.current?.fitToCoordinates(hepsi, { edgePadding: { top: 40, right: 40, bottom: 40, left: 40 }, animated: false }), 300);
     return () => clearTimeout(t);
-  }, [route]);
+  }, [route, compare]);
 
   return (
     <View style={{ height, borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: colors.border }}>
@@ -59,6 +60,7 @@ function GoogleRouteMap({ route, markers = [], car, selected, onPick, height = 3
         initialRegion={route.length ? { latitude: route[0].latitude, longitude: route[0].longitude, latitudeDelta: 0.12, longitudeDelta: 0.12 } : undefined}
         onPress={onPick ? (e) => onPick(e.nativeEvent.coordinate) : undefined}
       >
+        {compare?.length ? <Maps.Polyline coordinates={compare} strokeColor={colors.warn} strokeWidth={4} lineDashPattern={[12, 8]} /> : null}
         {route.length ? <Maps.Polyline coordinates={route} strokeColor={colors.primaryLight} strokeWidth={5} /> : null}
         {markers.map((m) => (
           m.kind === 'ev' ? (
