@@ -208,7 +208,7 @@ async function places(admin: SupabaseClient): Promise<{ ev: LatLng; is: LatLng }
 async function settings(admin: SupabaseClient) {
   const { data } = await admin.from('app_settings').select('anahtar, deger').in('anahtar', ['is_varis_saati', 'is_cikis_saati', 'cikis_tampon_dk', 'yurume_m']);
   const m = new Map((data ?? []).map((r) => [r.anahtar, r.deger]));
-  return { varis: String(m.get('is_varis_saati') ?? '08:00'), cikis: String(m.get('is_cikis_saati') ?? '18:00'), tampon: Number(m.get('cikis_tampon_dk') ?? 5), yurume: Number(m.get('yurume_m') ?? 400) };
+  return { varis: String(m.get('is_varis_saati') ?? '08:00'), cikis: String(m.get('is_cikis_saati') ?? '18:00'), tampon: Number(m.get('cikis_tampon_dk') ?? 5), yurume: Number(m.get('yurume_m') ?? 0) };
 }
 
 const todayTR = () => new Date(Date.now() + TR_OFFSET).toISOString().slice(0, 10);
@@ -243,7 +243,7 @@ async function rotaHesapla(admin: SupabaseClient, userId: string | null) {
     const { data: mevcut } = await admin.from('staff_pickups').select('staff_id, lat, lng, otomatik').eq('yon', yon);
 
     // 1) Duraksız en hızlı yol: evi bu yola yürüme mesafesinde olan personel buradan alınır.
-    const direkt = decode((await computeRoute(bas, son, true, an)).polyline);
+    const direkt = st.yurume > 0 ? decode((await computeRoute(bas, son, true, an)).polyline) : [];
 
     // 2) Her personel için alış noktası: kendi seçtiği nokta; yoksa ana yol üstünde, evinden ~yürüme mesafesinde bir nokta.
     const duraklar: { id: string; p: LatLng; otomatik: boolean }[] = [];
@@ -251,6 +251,11 @@ async function rotaHesapla(admin: SupabaseClient, userId: string | null) {
       const elle = mevcut?.find((m) => m.staff_id === k.id && !m.otomatik);
       if (elle) {
         duraklar.push({ id: k.id, p: { lat: elle.lat, lng: elle.lng }, otomatik: false });
+        continue;
+      }
+      // Ayar 0 ise kapıdan kapıya: personel evinin önünden alınır.
+      if (st.yurume <= 0) {
+        duraklar.push({ id: k.id, p: k.ev, otomatik: false });
         continue;
       }
       const yakin = snapPoint(direkt, k.ev);

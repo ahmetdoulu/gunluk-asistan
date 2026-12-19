@@ -165,7 +165,7 @@ export default function PersonelServisi() {
         </Card>
       ) : null}
       {staff.some((s) => s.aktif && s.ev_lat == null) ? <Muted>{`Ev konumu girilmemiş: ${staff.filter((s) => s.aktif && s.ev_lat == null).map((s) => s.ad_soyad).join(', ')}. Bu kişiler rotaya dahil edilmez.`}</Muted> : null}
-      <Muted>Rota ana yollardan gider; her personel için evine ~5 dk yürüme mesafesinde bir alış noktası önerilir (personel isterse kendisi değiştirir). Evinizin ilk 300 metresi personele gösterilmez.</Muted>
+      <Muted>Rota, sizin evinizden çıkıp personellerin evlerinden (kendi nokta seçen personelde o noktadan) geçen en hızlı sırayla hesaplanır. Evinizin ilk 300 metresi personele gösterilmez.</Muted>
     </>
   );
 
