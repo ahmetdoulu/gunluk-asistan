@@ -60,8 +60,8 @@ function GoogleRouteMap({ route, markers = [], car, selected, onPick, height = 3
         initialRegion={route.length ? { latitude: route[0].latitude, longitude: route[0].longitude, latitudeDelta: 0.12, longitudeDelta: 0.12 } : undefined}
         onPress={onPick ? (e) => onPick(e.nativeEvent.coordinate) : undefined}
       >
-        {compare?.length ? <Maps.Polyline coordinates={compare} strokeColor={colors.warn} strokeWidth={4} lineDashPattern={[12, 8]} /> : null}
         {route.length ? <Maps.Polyline coordinates={route} strokeColor={colors.primaryLight} strokeWidth={5} /> : null}
+        {compare?.length ? <Maps.Polyline coordinates={compare} strokeColor={colors.warn} strokeWidth={4} zIndex={2} /> : null}
         {markers.map((m) => (
           m.kind === 'ev' ? (
             <Maps.Marker key={m.id} coordinate={m.coord} title={m.label} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>

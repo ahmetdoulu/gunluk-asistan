@@ -65,8 +65,8 @@ export async function kaydiBaslat(yon: Yon): Promise<string | null> {
   store?.setItem(KEY_IZ, '[]');
   await Location.startLocationUpdatesAsync(TASK, {
     accuracy: Location.Accuracy.BestForNavigation,
-    timeInterval: 5000,
-    distanceInterval: 25,
+    timeInterval: 3000,
+    distanceInterval: 10,
     pausesUpdatesAutomatically: false,
     showsBackgroundLocationIndicator: true,
     foregroundService: {

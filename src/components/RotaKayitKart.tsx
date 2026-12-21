@@ -110,7 +110,7 @@ export function RotaKayitKart({ yon, route, routePts, onCompare }: { yon: Yon; r
               icon={RouteIcon}
               badgeColor={secili === x.id ? colors.warn : colors.faint}
               title={new Date(x.baslangic).toLocaleString('tr-TR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
-              subtitle={`${km(x.mesafe_m)} · ${dk(x.sure_sn)}${secili === x.id ? ' · haritada turuncu' : ' · karşılaştırmak için dokunun'}`}
+              subtitle={`${km(x.mesafe_m)} · ${dk(x.sure_sn)}${secili === x.id ? ' · haritada turuncu çizgi' : ' · karşılaştırmak için dokunun'}`}
               onPress={() => sec(secili === x.id ? null : x)}
               right={
                 <Pressable onPress={() => sil(x.id)} hitSlop={10}>

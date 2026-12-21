@@ -68,7 +68,7 @@ export function RouteCanvas({ route, markers = [], car, selected, onPick, height
           <Svg width={w} height={height} pointerEvents="none">
             <Rect x={0} y={0} width={w} height={height} fill={colors.inset} />
             {proj && compare?.length ? (
-              <Path d={compare.map((p, i) => `${i ? 'L' : 'M'}${proj.to(p).x.toFixed(1)},${proj.to(p).y.toFixed(1)}`).join(' ')} stroke={colors.warn} strokeWidth={3} strokeDasharray="6 5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              <Path d={compare.map((p, i) => `${i ? 'L' : 'M'}${proj.to(p).x.toFixed(1)},${proj.to(p).y.toFixed(1)}`).join(' ')} stroke={colors.warn} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" fill="none" />
             ) : null}
             <Path d={d} stroke={colors.primary} strokeOpacity={0.35} strokeWidth={12} strokeLinecap="round" strokeLinejoin="round" fill="none" />
             <Path d={d} stroke={colors.primaryLight} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
